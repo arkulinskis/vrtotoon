@@ -40,6 +40,11 @@ class Admin(AdminTemplate):
         self.films_panel.items = d["films"]
         self.films_count.text = state.plural(d["total"], "picture")
 
+    @handle("lifetime_button", "click")
+    def lifetime_button_click(self, **event_args):
+        from ...Dialogs.LifetimeSales import LifetimeSales
+        alert(LifetimeSales(), buttons=[], role="app-dialog", large=True)
+
     @handle("film_search", "pressed_enter")
     def film_search_pressed_enter(self, **event_args):
         self._films(self.film_search.text)

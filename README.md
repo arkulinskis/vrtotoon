@@ -142,6 +142,16 @@ link, open in the studio, report.
 blocking, feelings, gestures, shots and effects; their 20 lines were voiced with Kokoro (open-source TTS) into
 `theme/assets/dv-*.mp3` by `tools/make_demo_voices.py`.
 
+## Lifetime access ($34)
+
+One payment unlocks the paid features for good. **Off until the App Secret `stripe_secret_key` is set**: until then
+everything stays free and nothing shows a price. Setup: `APP_MAKER/money/lifetime/STRIPE_SETUP.md`.
+- **Free:** the studio (write, perform, direct, edit), six characters (Max, Rosie, Biscuit, Baron, Granny, Boo) plus your own wardrobe variants, widescreen (16:9) films, video in the smaller size, the Blender kit, .glb, subtitles, sound and script. (No watermark: the app has none, and this round adds no new features.)
+- **Paid:** full HD video export, every character, the face booth, all canvas sizes (the picture's canvas and "Export as").
+- Where: `vt.FREE_CAST` / `vt.cast_gate` (Pages/Edit add + recast), `vt.FREE_ASPECT` / `vt.aspect_gate` (Pages/Edit `canvas_pick_change`, Dialogs/Export `canvas_pick_change`), Dialogs/Export `video_button_click` (full HD), Pages/Edit `_face_booth`, server `Takes.take_face` (refuses without lifetime access); characters, canvas and video are drawn in the browser (page-only). Films made before the gate keep their own canvas and cast; Profile -> Lifetime access (only with the key); Admin -> Lifetime sales ($34).
+  Shared code: `server_code/Lifetime.py`, `client_code/lifetime.py`, `Dialogs/LifetimeOffer`, `Dialogs/LifetimeSales`
+  (same in every app, don't edit here); this app's wording: `server_code/lifetime_config.py`.
+
 ## Setting it up in Anvil (once)
 
 1. Anvil editor: **Create app → Clone from GitHub**, paste `https://github.com/arkulinskis/vrtotoon`.

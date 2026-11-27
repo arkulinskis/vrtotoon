@@ -15,6 +15,7 @@ from anvil.tables import app_tables
 import anvil.tables as tables
 
 from . import common as C
+from . import Lifetime
 from . import Productions
 
 UID = re.compile(r"^t_[a-z0-9]{6,16}$")
@@ -140,6 +141,8 @@ def take_face(pid, uid, face_json, audio=None):
     t = p and app_tables.takes.get(production=p, uid=uid)
     if not t:
         return C.fail("That take no longer exists, or it isn't yours.")
+    if not Lifetime.unlocked(me):
+        return C.fail(Lifetime.LOCKED_MESSAGE)
     if C.rate_limited("take_face", 120, 3600):
         return C.fail("That's a lot of face passes in one hour. Take a break and try again soon.")
     face, err = clean_face(face_json, t["dur"] or 0)

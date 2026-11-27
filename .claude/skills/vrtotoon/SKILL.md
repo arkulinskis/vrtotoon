@@ -163,6 +163,9 @@ dialogs = `alert(Form(...), buttons=[], role="app-dialog")`; server calls via `s
 
 ## Recipes
 
+- **Gate a new paid feature (lifetime $34):** client handler starts with `if not lifetime.gate("Feature name"): return`
+  (`from ... import lifetime`); the server checks `if not Lifetime.unlocked(me): return C.fail(Lifetime.LOCKED_MESSAGE)`;
+  list it in `server_code/lifetime_config.py` PAID. Free characters and canvas: `vt.FREE_CAST`, `vt.FREE_ASPECT`. Gate off (no App Secret `stripe_secret_key`) = everything free, as before.
 - **New premade character:** a row in `VT.CAST` (vt-cast.js): {id, name, role, tag, species, build, colors, hair, hat, acc,
   voice}. Ids are referenced by productions: never rename. New species: a branch in `Actor` (proportions), `_buildHead`.
 - **New hat / hair / accessory:** `_buildHat` / `_buildHair` / `_buildFaceAcc` or `_buildBody`, plus `VT.HATS/HAIRS/ACCS`.

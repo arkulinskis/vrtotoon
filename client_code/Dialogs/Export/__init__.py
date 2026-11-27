@@ -3,7 +3,7 @@ from anvil import *
 from anvil.js import window
 
 from ._anvil_designer import ExportTemplate
-from ... import vt
+from ... import lifetime, vt
 
 KEYS = [("The set (the finished film)", ""), ("Green screen", "#00b140"), ("Blue screen", "#0047bb"), ("Magenta screen (for green characters)", "#ff00ff")]
 
@@ -31,9 +31,14 @@ class Export(ExportTemplate):
     def _sizes(self):
         a = vt.aspect(self.canvas_pick.value)
         biggest = max(w * h for w, h in a["sizes"])
-        self.size_dd.items = [("%d x %d (%s)" % (w, h, "full HD" if w * h == biggest else "smaller file, quicker"), "%dx%d" % (w, h))
+        self._biggest = biggest
+        badge = (", " + lifetime.badge()) if lifetime.badge() else ""   # "" while the gate is off or unlocked
+        self.size_dd.items = [("%d x %d (%s)" % (w, h, "full HD" + badge if w * h == biggest else "smaller file, quicker"), "%dx%d" % (w, h))
                               for w, h in a["sizes"]]
         self.size_dd.selected_value = "%dx%d" % tuple(a["sizes"][0])
+        smaller = [s for s in a["sizes"] if s[0] * s[1] < biggest]
+        if badge and smaller:   # locked: start on a size that needs no lifetime access
+            self.size_dd.selected_value = "%dx%d" % tuple(smaller[0])
         if a["id"] == self.own:
             self.canvas_note.text = "The picture's own canvas: %s (%s)." % (a["label"], a["use"])
         else:
@@ -49,6 +54,8 @@ class Export(ExportTemplate):
 
     @handle("canvas_pick", "change")
     def canvas_pick_change(self, value=None, **event_args):
+        if not vt.aspect_gate(value, self.own):
+            self.canvas_pick.value = self.own
         self._sizes()
 
     def _shape(self, on):
@@ -68,6 +75,8 @@ class Export(ExportTemplate):
     @handle("video_button", "click")
     def video_button_click(self, **event_args):
         w, h = [int(x) for x in self.size_dd.selected_value.split("x")]
+        if w * h >= self._biggest and not lifetime.gate("HD export"):
+            return
         self._busy(True)
         self.progress.visible = True
         self.cancel_video_button.visible = True

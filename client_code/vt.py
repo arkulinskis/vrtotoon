@@ -79,6 +79,27 @@ def aspect(aspect_id):
     return found[0] if found else aspects()[0]
 
 
+# Lifetime access (gate on only once a Stripe key is set; off = everything free, as before):
+FREE_CAST = ("max", "rosie", "biscuit", "baron", "granny", "boo")   # one or two per role; the rest are paid
+FREE_ASPECT = "16:9"                                                # the other canvas sizes are paid
+
+
+def cast_gate(pick):
+    """True if this CastPicker pick may join the cast (a free character, a wardrobe variant, or lifetime access)."""
+    if not pick or pick.get("def") or pick.get("ref") in FREE_CAST:
+        return True
+    from . import lifetime
+    return lifetime.gate("Every character")
+
+
+def aspect_gate(aspect_id, own=None):
+    """True if this canvas may be used (widescreen, the picture's own canvas, or lifetime access)."""
+    if aspect(aspect_id)["id"] in (FREE_ASPECT, own):
+        return True
+    from . import lifetime
+    return lifetime.gate("All canvas sizes")
+
+
 def doc_aspect(data):
     """The canvas id of a production document (JSON text or dict)."""
     try:

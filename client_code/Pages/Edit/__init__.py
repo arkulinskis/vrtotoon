@@ -6,7 +6,7 @@ from anvil import *
 from anvil.js import window
 
 from ._anvil_designer import EditTemplate
-from ... import router, state, vt
+from ... import lifetime, router, state, vt
 
 TABS = ["script", "cast", "direct", "camera", "takes", "look"]
 VOLS = [("Off", 0.0), ("Quiet", 0.12), ("Soft", 0.2), ("Medium", 0.32), ("Loud", 0.5)]
@@ -317,7 +317,7 @@ class Edit(EditTemplate):
         elif op == "recast":
             from ...Dialogs.CastPicker import CastPicker
             pick = alert(CastPicker(title="Recast this part"), buttons=[], role="app-dialog", large=True)
-            if pick:
+            if pick and vt.cast_gate(pick):
                 if pick.get("def"):
                     self.doc.d.custom[pick["ref"]] = pick["def"]
                 self.doc.updateCast(actor_id, {"char": pick["ref"]})
@@ -326,7 +326,7 @@ class Edit(EditTemplate):
     def add_cast_button_click(self, **event_args):
         from ...Dialogs.CastPicker import CastPicker
         pick = alert(CastPicker(title="Add to the cast"), buttons=[], role="app-dialog", large=True)
-        if pick:
+        if pick and vt.cast_gate(pick):
             if len(vt.cast_rows(self.doc)) >= 12:
                 state.toast("A cast holds up to 12 characters.", "error")
                 return
@@ -586,6 +586,8 @@ class Edit(EditTemplate):
         rows = [r for r in vt.take_rows(self.doc, self.takes) if r["uid"] == uid]
         if not rows:
             return
+        if not lifetime.gate("The face booth"):
+            return
         if self.stage is not None and self.stage.playing:
             self.stage.pause()
         from ...Dialogs.FaceBooth import FaceBooth
@@ -631,6 +633,9 @@ class Edit(EditTemplate):
 
     @handle("canvas_pick", "change")
     def canvas_pick_change(self, value=None, **event_args):
+        if not vt.aspect_gate(value):
+            self.canvas_pick.value = str(self.doc.d.look.aspect or "16:9")
+            return
         self.doc.set("look.aspect", value or "16:9")
         a = vt.aspect(value)
         state.toast("Canvas: %s. Every shot is reframed for it." % a["label"], "ok")
