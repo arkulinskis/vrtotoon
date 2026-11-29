@@ -8,7 +8,7 @@ from ... import vt
 KEYS = [("The set (the finished film)", ""), ("Green screen", "#00b140"), ("Blue screen", "#0047bb"), ("Magenta screen (for green characters)", "#ff00ff")]
 
 class Export(ExportTemplate):
-    """Exports of the picture on `stage` (the editor's JS stage): video, Blender kit, .glb, subtitles, sound, script.
+    """Exports of the picture on `stage` (the editor's JS stage): video, Blender kit, .glb, motion for Godot, subtitles, sound, script.
     "Export as" picks the canvas for the video and the Blender kit: the picture's own, or any other shape (the stage's
     aspectOverride while exporting: the camera reframes every shot), so one picture becomes a reel, a square and a
     widescreen film without changing it."""
@@ -62,7 +62,7 @@ class Export(ExportTemplate):
 
     def _busy(self, on):
         self.bg_dd.enabled = not on
-        for b in (self.video_button, self.blender_button, self.glb_button, self.srt_button, self.wav_button, self.txt_button, self.close_button):
+        for b in (self.video_button, self.blender_button, self.glb_button, self.godot_button, self.srt_button, self.wav_button, self.txt_button, self.close_button):
             b.enabled = not on
 
     @handle("video_button", "click")
@@ -116,6 +116,20 @@ class Export(ExportTemplate):
             self._say("Done: %s.glb (%d frames, %d animated channels)." % (self.name, g.info.frames, g.info.channels))
         finally:
             self._shape(False)
+            self._busy(False)
+
+    @handle("godot_button", "click")
+    def godot_button_click(self, **event_args):
+        self._busy(True)
+        self._say("Baking every character's moves for Godot...")
+        try:
+            r = vt.VT.exportGodot(self.stage, {"fps": 30})
+            vt.download(r.blob, self.name + "-godot.zip")
+            self._say("Done: %s-godot.zip (%d characters, %d frames at 30 fps). Unzip it into your Godot project: README.txt "
+                      "shows how to put the moves on your own characters." % (self.name, r.info.actors, r.info.frames))
+        except Exception as e:
+            self._say("The Godot export stopped: %s" % e)
+        finally:
             self._busy(False)
 
     @handle("srt_button", "click")

@@ -554,7 +554,7 @@ native_deps:
     <script src="_/theme/vt-live.js?v=399965585f"></script>
     <script src="_/theme/vt-face.js?v=ba4cbf4113"></script>
     <script src="_/theme/vt-cam.js?v=3aa3ef24cb"></script>
-    <script src="_/theme/vt-export.js?v=2139048ac2"></script>
+    <script src="_/theme/vt-export.js?v=2d17d6592b"></script>
     <script src="_/theme/vt-ui.js?v=73a70350cf"></script>
     <script src="_/theme/vt-ed.js?v=a56f3fca17"></script>
 package_name: VRtoToon

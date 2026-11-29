@@ -2,7 +2,7 @@
 
 Make cartoons and short films with 3D toon characters, performing every role yourself. Put on a VR headset and your
 head, hands and voice drive a character; then play the next role while the first one plays back around you. Direct the
-scene on your computer (walks, feelings, gestures, cameras, film looks) and export a video or a Blender kit. Hollywood
+scene on your computer (walks, feelings, gestures, cameras, film looks) and export a video, a Blender kit or the motion for Godot. Hollywood
 themed, browser based, no install. Built on [Anvil](https://anvil.works) as native Anvil Forms; the 3D, VR, timeline and
 export engines are JavaScript (three.js r158) in `theme/assets/vt-*.js`.
 
@@ -130,6 +130,12 @@ subtitles, the full mix of voices with their effects, music and sound effects; r
 eyelids, brows and mouth, the film camera with cuts as timeline markers and lens changes, the lights; dialogue.wav; subtitles.srt;
 film.json; import_vrtotoon.py that imports it, sets fps/range/resolution, plays the dialogue in the sequencer, binds the
 camera cuts, animates the lens, switches on Freestyle outlines and Eevee), .glb alone, .srt, a WAV mix, the script.
+**Motion for Godot** (.zip: one .glb per cast member with a real skinned skeleton named after Godot's
+SkeletonProfileHumanoid bones (Root, Hips, Spine, Chest, Neck, Head, shoulders, arms, hands, thumb + 3 fingers, legs, feet),
+resting in a T-pose with palms down, the whole film baked as one animation at 30 fps, the toon rigidly skinned so it plays
+as it is (mouth, lids, brows, tail and cape as extra bones); dialogue.wav; motion.json; README.txt). In Godot 4 the Bone
+Map fills itself (Retarget > Bone Map > SkeletonProfileHumanoid), so the moves play on any humanoid character (Mixamo, VRM,
+Blender rigs); Root carries the walk for root motion.
 
 **Premieres (#premieres) and the screening room (#screen/<key>):** shared pictures (featured first) as posters; the film
 plays live in 3D between velvet curtains with controls (play, scrub, sound, subtitles, full screen); cast, credits, copy

@@ -95,7 +95,7 @@ theme/assets/     vt-cast.js    characters: VT.CAST (25, ids never change), spec
                                 faceMeasure / faceFromMeasures (calibrated to the performer's neutral face), pack/unpack/faceAt,
                                 mixCamFace (camera face over a feeling), loadFaceModel (MediaPipe tasks-vision 0.10.14 from
                                 jsDelivr + Google's model), VT.FaceBooth (camera, live mirror, record/stop/play, voice, result)
-                  vt-timeline.js VT.Timeline;  vt-export.js video, GLB, Blender kit, WAV, SRT, zip;  vt-ui.js controls, wire;
+                  vt-timeline.js VT.Timeline;  vt-export.js video, GLB, Blender kit, Godot motion, WAV, SRT, zip;  vt-ui.js controls, wire;
                   vt-ed.js      VT.ed rows/jobs for Python panels (beats, cast, takes, shots, key, recorder, passMeta ...)
 tools/            make_demo_voices.py (Kokoro TTS -> theme/assets/dv-<film>-<beat>.mp3 + demo_voice_lengths.py)
 ```
@@ -190,6 +190,19 @@ dialogs = `alert(Form(...), buttons=[], role="app-dialog")`; server calls via `s
   the top of app.css + vt.css, `python -I tools/make_icons.py --bg "#110a0c"`, `python tools/assets.py`).
 
 ## Gotchas
+
+- **Motion for Godot (2026-11-29, `VT.exportGodot`, vt-export.js "motion for Godot"):** per actor `gdTree` builds a
+  logical tree over the rig: humanoid names by object (arms 'r' = Left*), the finger knuckle + first segment merged into
+  one Proximal bone, a synthetic Chest under the torso (neck + arms move under it) and synthetic Left/RightShoulder
+  (Godot 4.7's profile REQUIRES shoulders), Hips moved down and Head moved up by constant offsets (both never rotate, so it
+  is exact) so no humanoid bone has zero length. Rest = `gdRestPose` (setPose({}) then arms out + palms down, fingers 0).
+  Every actor is recorded in ONE pass over the film; nodes that never change are folded into their bone (geometry baked),
+  anything that moves or toggles visibility becomes an extra bone (hidden = scale 0.0001). Verified in Godot 4.7.2
+  headless: imports as Skeleton3D + AnimationPlayer + skinned mesh; with a SkeletonProfileHumanoid BoneMap in the
+  .import it becomes GeneralSkeleton, no required bone missing, the animation drives the bones. flow.js checks bone
+  world positions against the live rig (0.00 mm).
+- **`window.VT_EDITOR` can be an OLDER editor** late in flow.js (the face booth step opens a fresh editor): to compare
+  with what a dialog exported, capture the stage passed to the exporter (as the Godot test does), not `E.stage`.
 
 - **Webcam puppet (2026-11-20):** a MIRROR. The performer's right hand (picture left, MediaPipe label "Left" because it
   assumes a mirrored picture) drives the rig's 'r' arm (+X = the character's left = screen right). World landmarks are
