@@ -369,6 +369,44 @@
     await until(() => /Done: .*\.glb/.test($('.export-dlg').textContent), 'glb export', 60000);
     VT.exportGLB = glb0;
     ok(glbShape === '9:16' && E.stage.aspectId() === '16:9' && D().look.aspect === '16:9', 'export: a .glb for Blender, reframed as a reel; the picture stays widescreen');
+    // motion for Godot: humanoid bone names, a T-pose rest, and the baked bones land exactly where the film puts the hands
+    const gd0 = VT.exportGodot; let gd = null, gst = null;
+    VT.exportGodot = function (st, o) { gst = st; return gd0.call(this, st, Object.assign({}, o, { keepJson: true })).then(r => (gd = r, r)); };
+    await click('.export-dlg', 'Motion for Godot (.zip)');
+    await until(() => /Done: .*-godot\.zip/.test($('.export-dlg').textContent), 'godot export', 90000);
+    VT.exportGodot = gd0;
+    {
+      const T3 = window.THREE, cid = Object.keys(gd.info.glb)[0], u8 = gd.info.glb[cid], dv = new DataView(u8.buffer, u8.byteOffset);
+      const jl = dv.getUint32(12, true), J = JSON.parse(new TextDecoder().decode(u8.subarray(20, 20 + jl))), bin = 20 + jl + 8;
+      const read = (ai) => { const a = J.accessors[ai], v = J.bufferViews[a.bufferView], n = { SCALAR: 1, VEC3: 3, VEC4: 4, MAT4: 16 }[a.type];
+        return new Float32Array(u8.buffer.slice(u8.byteOffset + bin + v.byteOffset, u8.byteOffset + bin + v.byteOffset + a.count * n * 4)); };
+      const names = J.nodes.map(n => n.name), need = ['Root', 'Hips', 'Spine', 'Chest', 'Neck', 'Head', 'LeftShoulder', 'RightShoulder', 'LeftUpperArm', 'LeftLowerArm', 'LeftHand', 'RightHand',
+        'LeftIndexProximal', 'LeftThumbMetacarpal', 'RightRingIntermediate', 'LeftUpperLeg', 'LeftLowerLeg', 'LeftFoot', 'RightFoot'];
+      const joints = new Set(J.skins[0].joints.map(i => names[i]));
+      ok(need.every(b => joints.has(b)) && J.meshes && J.meshes[0].primitives.every(p => p.attributes.JOINTS_0 != null) && J.animations[0].channels.length > 20,
+        'godot: a skinned humanoid skeleton (' + J.skins[0].joints.length + ' bones) with ' + J.animations[0].channels.length + ' tracks');
+      const parent = {}; J.nodes.forEach((n, i) => (n.children || []).forEach(c => { parent[c] = i; }));
+      const track = {}; J.animations[0].channels.forEach(c => { track[c.target.node + ':' + c.target.path] = read(J.animations[0].samplers[c.sampler].output); });
+      const world = (name, f) => { const M = new T3.Matrix4(); for (let i = names.indexOf(name); i != null && i > 0; i = parent[i]) {
+          const n = J.nodes[i], tr = track[i + ':translation'], ro = track[i + ':rotation'], sc = track[i + ':scale'];
+          const t = f == null || !tr ? n.translation : [...tr.subarray(f * 3, f * 3 + 3)], q = f == null || !ro ? n.rotation : [...ro.subarray(f * 4, f * 4 + 4)], s = f == null || !sc ? n.scale : [...sc.subarray(f * 3, f * 3 + 3)];
+          M.premultiply(new T3.Matrix4().compose(new T3.Vector3(...t), new T3.Quaternion(...q), new T3.Vector3(...s))); }
+        return new T3.Vector3().setFromMatrixPosition(M); };
+      const sh = world('LeftUpperArm'), hd = world('LeftHand'), rh = world('RightHand');
+      ok(hd.x - sh.x > 0.15 && Math.abs(hd.y - sh.y) < 0.02 && rh.x < -0.15, 'godot: rests in a T-pose, its left arm on +X');
+      // the stage the dialog exported (window.VT_EDITOR can be an older editor by now)
+      const st = gst, a = st.actors[cid];
+      let worst = 0, at = 0;
+      for (const f of [Math.floor(gd.info.frames / 3), Math.floor(gd.info.frames / 2), gd.info.frames - 2]) {
+        st.pose(Math.min(st.total, f / 30)); st.scene.updateMatrixWorld(true);
+        [['LeftHand', a.arms.r.hand], ['RightHand', a.arms.l.hand], ['Neck', a.neck], ['LeftFoot', a.legs.r.foot], ['RightIndexIntermediate', a.arms.l.H.f[0].b]].forEach(([b, obj]) => {
+          const d = world(b, f).distanceTo(st.actorsGroup.worldToLocal(obj.getWorldPosition(new T3.Vector3())));
+          if (d > worst) { worst = d; at = f; }
+        });
+      }
+      st.pose(st.time); st._dirty = true;
+      ok(worst < 0.002, 'godot: baked bones match the film (worst ' + (worst * 1000).toFixed(2) + ' mm, frame ' + at + ')');
+    }
     await click('.export-dlg', 'Close');
     await click('.ed-actions', 'Share');
     const chk = await until(() => $('.share-dlg input[type=checkbox]'), 'share dialog');
