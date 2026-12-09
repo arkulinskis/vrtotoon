@@ -6,7 +6,7 @@
 around them with an offset instead of whole files.
 
 **What it is:** Make 3D cartoons in your browser: perform every character yourself in a VR headset or with the mouse, direct on your computer, export video or Blender files.
-**Live:** https://vrtotoon.anvil.app · **Repo:** github.com/arkulinskis/vrtotoon · **Layout:** native Anvil Forms · **Deploy:** master
+**Live:** https://vrtotoon.arvifun.com · **Repo:** github.com/arkulinskis/vrtotoon · **Layout:** native Anvil Forms · **Deploy:** master
 **Guide** (workflow, design rules, product knowledge): `.claude/skills/vrtotoon/SKILL.md`
 
 ## How to change it
