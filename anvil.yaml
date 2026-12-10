@@ -477,10 +477,9 @@ db_schema:
     server: full
     title: Users
 metadata:
-  description: 'Make 3D cartoons in your browser: perform every character yourself in a VR headset or with the mouse, direct
-    on your computer, export video or Blender files.'
-  logo_img: asset:icon-512.png
-  title: 'VRtoToon: make cartoons in VR, playing every role yourself'
+  description: "Make 3D cartoons in your browser: perform every character yourself in a VR headset or with the mouse, direct on your computer, export video or Blender files."
+  logo_img: "asset:icon-512.png"
+  title: "VRtoToon: make cartoons in VR, playing every role yourself"
 name: VRtoToon
 native_deps:
   head_html: |
