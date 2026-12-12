@@ -49,8 +49,10 @@ class Screen(ScreenTemplate):
     @handle("copy_button", "click")
     def copy_button_click(self, **event_args):
         url = window.location.href.split("#")[0] + router.href("screen", self.key)
-        vt.VT.ed.copy(url)
-        state.toast("Link copied: " + url, "ok")
+        if vt.VT.ed.copy(url):
+            state.toast("Link copied: " + url, "ok")
+        else:
+            state.toast("Couldn't copy the link: " + url, "error")
 
     @handle("remix_button", "click")
     def remix_button_click(self, **event_args):

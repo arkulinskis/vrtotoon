@@ -36,8 +36,10 @@ class Share(ShareTemplate):
 
     @handle("copy_button", "click")
     def copy_button_click(self, **event_args):
-        vt.VT.ed.copy(self.link_box_text.text or "")
-        state.toast("Link copied", "ok")
+        if vt.VT.ed.copy(self.link_box_text.text or ""):
+            state.toast("Link copied", "ok")
+        else:
+            state.toast("Couldn't copy: select the link and copy it by hand.", "error")
 
     @handle("poster_button", "click")
     def poster_button_click(self, **event_args):

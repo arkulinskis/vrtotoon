@@ -167,7 +167,8 @@
     return job.done;
   };
   ed.cancelExport = function () { if (ed._job) ed._job.cancel(); };
-  ed.copy = function (text) { try { navigator.clipboard.writeText(text); return true; } catch (e) { return false; } };
+  /* resolves true only once the clipboard really has it (a refused permission or http page rejects the promise) */
+  ed.copy = function (text) { try { return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return false; }); } catch (e) { return false; } };
   ed.lists = function () {
     return JSON.stringify({ sets: VT.SETS.map(function (x) { return { id: x.id, name: x.name, blurb: x.blurb }; }),
       sfx: VT.SFX.map(function (x) { return { id: x.id, label: x.label }; }) });
