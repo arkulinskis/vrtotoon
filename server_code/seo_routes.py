@@ -67,7 +67,94 @@ SEO = {
  ],
  "free": True,
  "site": "https://vrtotoon.arvifun.com",
- "updated": "2026-12-09",
+ "guides": [
+  {
+   "path": "/make-a-cartoon-by-yourself",
+   "title": "How to make a cartoon by yourself, playing every role",
+   "description": "Make a short animated cartoon alone: a script that suits one actor, recording one character at a time, distinct voices, staging, cameras and export.",
+   "intro": [
+    "Animation used to need a team. With motion capture from a VR headset, one person can act every part: your head, hands and voice drive the character. What still matters is the plan."
+   ],
+   "sections": [
+    {
+     "h2": "Write for one actor",
+     "paras": [
+      "Keep it to two or three characters, one place and about a minute. Give each character something they want. Two people who want opposite things in one small room are already a scene."
+     ]
+    },
+    {
+     "h2": "Give each character a body",
+     "paras": [],
+     "table": {
+      "head": [
+       "Change this",
+       "Low-energy character",
+       "High-energy character"
+      ],
+      "rows": [
+       [
+        "Head",
+        "Tilts slowly",
+        "Snaps to look"
+       ],
+       [
+        "Hands",
+        "Low, close to the body",
+        "Wide and high"
+       ],
+       [
+        "Voice",
+        "Slower and lower",
+        "Quicker and brighter"
+       ],
+       [
+        "Pauses",
+        "Long, before answering",
+        "None; interrupts"
+       ]
+      ]
+     },
+     "after": [
+      "Exaggerate more than feels natural. Cartoon characters are read by their outline."
+     ]
+    },
+    {
+     "h2": "Record one role at a time",
+     "paras": [
+      "Start with the character who leads the scene. Then play the second role while the first plays back, and react for real. Leave gaps where the others will speak. Retake single lines, not whole scenes."
+     ]
+    },
+    {
+     "h2": "Then direct",
+     "paras": [
+      "Use a wide shot to show where everyone is, closer shots for feelings, and cut on a movement or a look. If a joke fails, try cutting to the listener."
+     ]
+    },
+    {
+     "h2": "How VRtoToon helps",
+     "paras": [
+      "VRtoToon runs in the browser, in Meta Quest and other WebXR headsets. It has a teleprompter in front of you and characters whose mouths follow your voice. Everyone already recorded plays around you, and retaking a line moves everything after it. On the computer you drag characters, add emotions and let the auto-director cut the cameras. Without a headset, use the desk puppet. Export a video, subtitles or a Blender kit."
+     ]
+    }
+   ],
+   "faq": [
+    [
+     "Do I need a VR headset to animate?",
+     "No. A headset gives the most natural movement, but in VRtoToon you can also perform with the mouse and your microphone."
+    ],
+    [
+     "How long does a one-minute cartoon take?",
+     "Plan an afternoon for your first: most of it goes into the script and the retakes, not the software."
+    ]
+   ]
+  }
+ ],
+ "hub": [
+  "ArviFun",
+  "https://arvifun.com/",
+  "Games, creative studios and apps for doing things together with friends and family."
+ ],
+ "updated": "2026-12-23",
  "icon": "icon-512.png",
  "colors": {
   "bg": "#120a0c",
@@ -152,6 +239,8 @@ def llms_txt(o):
     pages = [[g["title"], g["path"]] for g in guides()] + list(s.get("pages") or [])
     if pages:  # more pages worth reading: [title, path]
         out += ["## Pages", ""] + ["- [%s](%s%s)" % (n, o, p) for n, p in pages] + [""]
+    for sec in s.get("hub_sections") or []:
+        out += ["## %s" % sec["name"], ""] + ["- [%s](%s): %s" % (n, u, d) for n, u, d in sec["apps"]] + [""]
     if s.get("same_as"):
         out += ["## %s elsewhere" % s["name"], ""] + ["- %s" % u for u in s["same_as"]] + [""]
     if s.get("keywords"):
@@ -323,9 +412,22 @@ Questions: <a href="mailto:arkvital@outlook.com">arkvital@outlook.com</a>. A sho
        "desc": e(s["description"]), "kw": e(", ".join(s.get("keywords", []))), "o": e(o), "icon": e(s.get("icon", "og-image.png")),
        "ld": _ld(o), "style": _style(), "title": e(s["title"]), "paras": paras, "who": who,
        "dis": ("<p>%s</p>" % e(s["disambiguation"])) if s.get("disambiguation") else "",
-       "guide_block": _guide_list(o) + "\n" if guides() else "",
+       "guide_block": (_guide_list(o) + "\n" if guides() else "") + _apps_list() + _hub_link(),
        "feat_block": ("<h2>What you can do</h2><ul>%s</ul>" % feats) if feats else "",
        "faq_block": ("<h2>Questions</h2>%s" % faq) if faq else ""}
+
+
+def _apps_list():
+    """Hub sites only (from portfolio.json): plain links to every app of the hub, so crawlers find them without JavaScript."""
+    e = html.escape
+    return "".join("<h2>%s</h2><ul>%s</ul>\n" % (e(sec["name"]), "".join(
+        '<li><a href="%s">%s</a>: %s</li>' % (e(u), e(n), e(d)) for n, u, d in sec["apps"])) for sec in SEO.get("hub_sections") or [])
+
+
+def _hub_link():
+    """Apps that belong to a hub (portfolio.json): one plain link back to it."""
+    h, e = SEO.get("hub"), html.escape
+    return '<p>%s is part of <a href="%s">%s</a>: %s</p>\n' % (e(SEO["name"]), e(h[1]), e(h[0]), e(h[2])) if h else ""
 
 
 def _guide_list(o, skip=None):
