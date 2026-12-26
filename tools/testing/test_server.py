@@ -404,6 +404,14 @@ r = anvil.server.ENDPOINTS["/schema-check"](tables="users, productions,no_such_t
 json.dumps(r)
 assert "email" in r["tables"]["users"] and "title" in r["tables"]["productions"] and r["tables"]["no_such_table"] is None, r
 
+# a picture whose owner's account is gone must not break the lists for everybody else
+class GoneRow:
+    def __getitem__(self, col):
+        raise anvil.tables.RowDeleted("This row has been deleted")
+
+
+assert M["common"].name_of(GoneRow()) == "Someone"
+
 # ---------------------------------------------------------------------------------- every callable is covered by a permission check
 # A callable that changes data without require_user / a C.require_* check is a security hole. List the public ones here.
 PUBLIC = {"log_client_error", "session_ping", "get_me", "submit_feedback", "legal_state", "legal_accept", "premieres_list", "screen_get", "screen_report",

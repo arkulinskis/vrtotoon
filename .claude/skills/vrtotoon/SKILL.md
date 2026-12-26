@@ -267,6 +267,10 @@ dialogs = `alert(Form(...), buttons=[], role="app-dialog")`; server calls via `s
   (which faces you, so it appears on the right of the character box), the same rule as the VR arms.
 - Not checked with a real person on a real webcam yet: the scales in faceFromMeasures (e.g. brow 0.07, smile 0.05, jaw
   0.32 eye-corner units) come from one photo + synthetic moves; retune there if expressions feel too small or too big.
+- **Acting line by line:** "Act it" on a BeatRow opens `#stage/<picture>/<actor>/<beat>` (role, from and to preset). After a
+  saved take `Stage._offer_next` names the role with the most lines left (`vt.next_role`); its button moves the range to that
+  role's first line without a take, unless the range is the whole film.
+- **Demo films** load inside a transaction (`DemoData._load_once`): two first visitors at once used to double the rows.
 
 ## Privacy & Terms (legal kit)
 
