@@ -907,6 +907,20 @@
     this._face(p);
   };
 
+  /* The hand follows the forearm: a wrist bends freely up to 16 degrees, then ever less, and never past 34. The turn around
+     the forearm (which way the palm faces) stays as asked. q = the hand's rotation relative to its forearm. Every pose goes
+     through here (gestures, desk puppet, webcam, VR takes, exports), so no hand ever hangs at an odd angle. */
+  var W_FREE = 16 * D2R, W_MORE = 18 * D2R;
+  VT.easeWrist = function (q) {
+    var dir = new V3(0, -1, 0).applyQuaternion(q), bend = Math.acos(Math.max(-1, Math.min(1, -dir.y)));
+    if (bend <= W_FREE) return q;
+    var swing = new Q().setFromUnitVectors(DOWN, dir), twist = swing.clone().invert().multiply(q);
+    var axis = new V3().crossVectors(DOWN, dir);
+    if (axis.lengthSq() < 1e-8) axis.set(1, 0, 0);
+    var to = W_FREE + W_MORE * (1 - Math.exp(-(bend - W_FREE) / (30 * D2R)));
+    return new Q().setFromAxisAngle(axis.normalize(), to).multiply(twist);
+  };
+
   // two-bone IK in torso space; target position given in actor (root) space
   Actor.prototype._reach = function (A, targetRoot, targetQ, torsoInRoot) {
     var torsoPos = new V3(); this.torso.getWorldPosition(torsoPos); this.root.worldToLocal(torsoPos);
@@ -928,7 +942,7 @@
     A.fore.quaternion.setFromUnitVectors(DOWN, fdir);
     if (targetQ) {
       var chain = A.upper.quaternion.clone().multiply(A.fore.quaternion);
-      A.hand.quaternion.copy(chain.invert().multiply(inv.clone().multiply(targetQ)));
+      A.hand.quaternion.copy(VT.easeWrist(chain.invert().multiply(inv.clone().multiply(targetQ))));
     } else {
       A.hand.quaternion.identity();
       A.hand.rotation.y = -A.side * 0.25;

@@ -187,14 +187,14 @@ def stage_rtc_answer(pid, rid):
 
 
 @anvil.server.callable
-def stage_save_pass(pid, meta, motion_json, audio=None):
+def stage_save_pass(pid, meta, motion_json, audio=None, face_json=None):
     """A kept pass from the headset (or the owner's own browser)."""
     p, owner = access(pid)
     if p is None:
         return C.fail("This stage door is closed. Pair the headset again, then keep the take.")
     if C.rate_limited("take_save", 120, 3600):
         return C.fail("That's a lot of takes in one hour. Take a break and try again soon.")
-    r = Takes.save_take(p, owner, meta, motion_json, audio)
+    r = Takes.save_take(p, owner, meta, motion_json, audio, face_json)
     link = _link(p)
     if r.get("ok") and link is not None:
         link["passes"] = (link["passes"] or 0) + 1

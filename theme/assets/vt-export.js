@@ -2,6 +2,10 @@
      VT.exportVideo(stage, {w, h, fps, subs, key, onProgress}) -> {done: Promise<{blob, mime, ext}>, cancel()}
         real-time render of the finished film (grade, letterbox, titles, subtitles) + the full sound mix, via MediaRecorder;
         key = '#00b140' etc.: green screen (no set, no floor, no title cards; the characters keep the look; Stage.setKey)
+        key = 'clear': a transparent background (WebM with an alpha channel: Chrome and Edge); from / to = seconds of the film
+     VT.exportFrames(stage, {w, h, fps, from, to, solo, onProgress}) -> {done: Promise<{blob, n}>, cancel()}   a .zip of
+        transparent PNG pictures (every editor reads them) plus the sound mix of that stretch
+     VT.exportGif(stage, {w, h, fps, from, to, clear, solo, onProgress}) -> {done: Promise<{blob, n}>, cancel()} (vt-gif.js)
      VT.exportGLB(stage, {fps}) -> Promise<{blob, info}>   glTF 2.0 binary: the set, every character as a jointed
         hierarchy with baked animation (head, hands, arms, legs, face: eyelids, brows, mouth), the film camera (cuts and
         lens changes in extras), the lights (KHR_lights_punctual). Blender imports it with File > Import > glTF.
@@ -30,6 +34,11 @@
     for (var i = 0; i < list.length; i++) if (MediaRecorder.isTypeSupported(list[i])) return list[i];
     return null;
   };
+  // the recorder formats that keep an alpha channel (null in Safari and Firefox: offer the PNG frames there)
+  VT.alphaMime = function () {
+    if (!window.MediaRecorder || !/Chrom(e|ium)\//.test(navigator.userAgent)) return null;
+    return ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus'].filter(function (m) { return MediaRecorder.isTypeSupported(m); })[0] || null;
+  };
   function preload(stage) {
     var d = stage.doc.d, jobs = [stage.takes.loadAll()];
     stage.film.sfx.forEach(function (x) { jobs.push(VT.sfxBuffer(x.sfx)); });
@@ -42,14 +51,16 @@
     o = o || {};
     var cancelled = false, rec = null, sources = [], chains = [];
     var done = preload(stage).then(function () {
-      var mime = VT.videoMime();
+      var mime = o.key === 'clear' ? VT.alphaMime() : VT.videoMime();
+      if (!mime && o.key === 'clear') throw new Error('This browser can\'t record a clear background. Use Chrome or Edge, or take the PNG frames.');
       if (!mime) throw new Error('This browser can\'t record video. Try Chrome, Edge or Safari.');
       stage.pause(); stage.film.refresh();
       if (o.key && stage.setKey) stage.setKey(o.key);  // green screen: the characters on a flat key colour
-      var w = o.w || 1280, h = o.h || 720, fps = o.fps || 30, total = stage.total;
+      var w = o.w || 1280, h = o.h || 720, fps = o.fps || 30, t0 = VT.clamp(o.from || 0, 0, stage.total), t1 = VT.clamp(o.to || stage.total, t0 + 0.2, stage.total + 0.2), total = t1 - t0;
+      if (o.solo) stage.setSolo(o.solo);
       var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
       var c2 = cv.getContext('2d');
-      c2.fillStyle = '#000'; c2.fillRect(0, 0, w, h);
+      if (o.key !== 'clear') { c2.fillStyle = '#000'; c2.fillRect(0, 0, w, h); }
       var vstream = cv.captureStream(fps);
       var ctx = VT.audioCtx(), dest = ctx.createMediaStreamDestination();
       var tracks = vstream.getVideoTracks().concat(dest.stream.getAudioTracks());
@@ -57,7 +68,7 @@
       rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: o.bitrate || (w * h > 1e6 ? 8e6 : 5e6) });
       rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
       var when = ctx.currentTime + 0.35;
-      return VT.scheduleAudio(ctx, dest, stage.doc, stage.film, 0, when, sources, chains).then(function () {
+      return VT.scheduleAudio(ctx, dest, stage.doc, stage.film, t0, when, sources, chains).then(function () {
         return new Promise(function (resolve, reject) {
           rec.onstop = function () {
             if (cancelled) { reject(new Error('cancelled')); return; }
@@ -71,7 +82,7 @@
             var t = ctx.currentTime - when;
             if (t >= total + 0.25) { setTimeout(function () { rec.stop(); }, 150); return; }
             var tt = Math.max(0, Math.min(total, t));
-            if (tt !== lastT) { stage.renderAt(tt, w, h, c2, { subs: o.subs, final: true }); lastT = tt; }
+            if (tt !== lastT) { stage.renderAt(t0 + tt, w, h, c2, { subs: o.subs, final: true }); lastT = tt; }
             if (o.onProgress) o.onProgress(Math.max(0, Math.min(1, t / total)));
             if (document.hidden) setTimeout(step, 1000 / fps); else requestAnimationFrame(step);
           }
@@ -79,8 +90,54 @@
         });
       });
     });
-    return { done: done.finally(function () { if (stage.setKey) stage.setKey(null); sources.forEach(function (s) { try { s.stop(); } catch (e) {} }); chains.forEach(function (c) { c.stop(); }); }),
+    return { done: done.finally(function () { if (stage.setKey) stage.setKey(null); if (o.solo) stage.setSolo(null); sources.forEach(function (s) { try { s.stop(); } catch (e) {} }); chains.forEach(function (c) { c.stop(); }); }),
       cancel: function () { cancelled = true; } };
+  };
+
+  /* every frame of a stretch, drawn one by one (not in real time, so nothing is dropped): each(ctx2d, i, n, canvas) may
+     return a promise. Used by the PNG frames and the GIF. */
+  VT.eachFrame = function (stage, o, each) {
+    var cancelled = false;
+    var done = preload(stage).then(function () {
+      stage.pause(); stage.film.refresh();
+      if (o.clear !== false && stage.setKey) stage.setKey('clear');
+      if (o.solo) stage.setSolo(o.solo);
+      var fps = o.fps || 24, t0 = VT.clamp(o.from || 0, 0, stage.total), t1 = VT.clamp(o.to || stage.total, t0 + 0.1, stage.total);
+      var n = Math.max(1, Math.round((t1 - t0) * fps)), cv = document.createElement('canvas'); cv.width = o.w; cv.height = o.h;
+      var c2 = cv.getContext('2d', { willReadFrequently: true }), i = 0;
+      function next() {
+        if (cancelled) throw new Error('cancelled');
+        if (i >= n) return n;
+        stage.renderAt(t0 + i / fps, o.w, o.h, c2, { subs: !!o.subs, final: true });
+        return Promise.resolve(each(c2, i, n, cv)).then(function () {
+          i++; if (o.onProgress) o.onProgress(i / n);
+          return new Promise(function (r) { setTimeout(r, 0); }).then(next);
+        });
+      }
+      return next();
+    });
+    return { done: done.finally(function () { if (stage.setKey) stage.setKey(null); if (o.solo) stage.setSolo(null); }), cancel: function () { cancelled = true; } };
+  };
+  VT.MAX_FRAMES = 900;  // 30 seconds at 30 fps: more would not fit in a browser's memory
+  VT.exportFrames = function (stage, o) {
+    var files = [], fps = o.fps || 24, t0 = o.from || 0, t1 = Math.min(o.to || stage.total, t0 + VT.MAX_FRAMES / fps), cut = (o.to || stage.total) - t1 > 0.05;
+    var job = VT.eachFrame(stage, Object.assign({}, o, { fps: fps, from: t0, to: t1 }), function (c, i, n, cv) {
+      return new Promise(function (res, rej) { cv.toBlob(function (b) { b ? res(b) : rej(new Error('The picture could not be saved.')); }, 'image/png'); })
+        .then(function (b) { return b.arrayBuffer(); })
+        .then(function (ab) { files.push({ name: 'frames/frame_' + String(i + 1).padStart(4, '0') + '.png', data: new Uint8Array(ab) }); });
+    });
+    return { cancel: job.cancel, done: job.done.then(function (n) {
+      return VT.mixdown(stage).then(function (buf) {
+        var a = Math.floor(t0 * buf.sampleRate), len = Math.max(1, Math.min(buf.length - a, Math.round((t1 - t0) * buf.sampleRate)));
+        var cut2 = VT.audioCtx().createBuffer(buf.numberOfChannels, len, buf.sampleRate);
+        for (var c = 0; c < buf.numberOfChannels; c++) cut2.copyToChannel(buf.getChannelData(c).subarray(a, a + len), c);
+        return VT.wav(cut2).arrayBuffer();
+      }).then(function (ab) {
+        files.push({ name: 'sound.wav', data: new Uint8Array(ab) });
+        files.push({ name: 'README.txt', data: 'Transparent PNG pictures at ' + fps + ' per second, made in VRtoToon.\n\nPremiere, DaVinci Resolve, After Effects, CapCut: import the first picture as an image sequence and set it to ' + fps + ' fps.\nBlender: Video Sequencer, Add, Image/Sequence, select all.\nffmpeg: ffmpeg -framerate ' + fps + ' -i frames/frame_%04d.png -i sound.wav -c:v prores_ks -profile:v 4444 -pix_fmt yuva444p10le out.mov\n' });
+        return { blob: VT.zip(files), n: n, cut: cut };
+      });
+    }) };
   };
 
   /* ------------------------------------------------------------------ audio out */

@@ -147,6 +147,7 @@
     if (fr) {
       var pts = fr.faceLandmarks && fr.faceLandmarks[0], h = pts ? VT.camHead(pts, asp) : null;
       this.facePts = pts || null;
+      this._readFace(pts, fr, asp);
       if (h) {
         if (!this.ref && !this.calib) this.calib = [];
         if (this.calib) {
@@ -178,10 +179,30 @@
     var now = this.info();
     if (this.state === 'live' && (now.hands !== was.hands || now.face !== was.face)) {
       this._say(null, !now.face && !now.hands ? 'Nobody in the picture: sit in front of the camera.' :
-        !now.hands ? 'Got your head. Lift your hands into the picture.' :
-          now.hands === 1 ? 'Got one hand. Both work too.' : 'Got you: head, both hands and every finger.');
+        !now.hands ? 'Got your face. Lift your hands into the picture.' :
+          now.hands === 1 ? 'Got one hand. Both work too.' : 'Got you: face, both hands and every finger.');
     }
   };
+  /* the performer's expression from the same picture (vt-face.js's 11 controls): the resting face is averaged while the
+     head's rest is taken, then everything is measured against it. Eyelids react faster, so blinks survive. */
+  CamPuppet.prototype._readFace = function (pts, fr, asp) {
+    if (!VT.faceMeasure) return;
+    var m = pts ? VT.faceMeasure(pts, asp) : null;
+    if (!m) { this.faceSeen = 0; return; }
+    var bs = fr.faceBlendshapes && fr.faceBlendshapes[0] ? VT.faceBs(fr.faceBlendshapes[0].categories) : null, self = this;
+    if (!this.ref || this.calib) { this._rest = this._rest || []; this._rest.push({ m: m, bs: bs }); }
+    else if (this._rest && this._rest.length) {
+      var list = this._rest, n = {}, nb = { smile: 0, frown: 0, jaw: 0, pucker: 0 }, wb = list.filter(function (x) { return x.bs; });
+      Object.keys(m).forEach(function (k) { n[k] = list.reduce(function (s, x) { return s + x.m[k]; }, 0) / list.length; });
+      if (wb.length) Object.keys(nb).forEach(function (k) { nb[k] = wb.reduce(function (s, x) { return s + x.bs[k]; }, 0) / wb.length; });
+      n.bs = nb; this.neutral = n; this._rest = null;
+    }
+    var o = VT.faceFromMeasures(m, this.neutral, bs), was = this.faceCtl;
+    if (was) VT.FACE_CH.forEach(function (c) { o[c.id] = lerp(was[c.id], o[c.id], c.id === 'lidL' || c.id === 'lidR' ? 0.75 : 0.5); });
+    this.faceCtl = o; self.faceSeen = performance.now();
+  };
+  // the face right now, or null when it has been out of the picture for half a second
+  CamPuppet.prototype.faceNow = function () { return this.faceCtl && this.faceSeen && performance.now() - this.faceSeen < 500 ? this.faceCtl : null; };
   CamPuppet.prototype._hand = function (it) {
     var J = VT.camJoints(it.world), left = it.key === 'r';  // mirrored: your right hand becomes the toon's left (rig 'r')
     var qx = VT.handFrameXR ? VT.handFrameXR(J, left) : null, c = VT.fingerCurls ? VT.fingerCurls(J) : null;
@@ -212,7 +233,7 @@
       [33, 263, 1, 61, 291, 152, 10].forEach(function (id) { var p = this.facePts[id]; if (p) { g.beginPath(); g.arc(p.x * w, p.y * h, Math.max(2.5, w / 160), 0, Math.PI * 2); g.fill(); } }, this);
     }
   };
-  CamPuppet.prototype.recenter = function () { this.ref = null; this.calib = []; this._say(null, 'Sit naturally and look at the screen...'); return true; };
+  CamPuppet.prototype.recenter = function () { this.ref = null; this.calib = []; this._rest = []; this._say(null, 'Sit naturally and look at the screen...'); return true; };
 
   /* the frame for VT.Perform: base = VT.proceduralPose(actor, ...) (breathing, resting hands) with the tracked parts */
   CamPuppet.prototype.pose = function (a, base) {

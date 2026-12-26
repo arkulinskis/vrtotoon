@@ -21,15 +21,18 @@
     'uniform sampler2D tDiffuse; uniform float sat, con, expo, vig, grain, bw, time, fade, keyOn; uniform vec3 tint, keyCol; varying vec2 vUv;',
     'float rnd(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + time * 7.0) * 43758.5453); }',
     'void main() {',
-    '  vec4 c = texture2D(tDiffuse, vUv); vec3 col = c.rgb * expo * tint;',
+    '  vec4 c = texture2D(tDiffuse, vUv); if (keyOn > 0.5 && c.a > 0.004) c.rgb /= c.a;',  // soft edges were blended with black: undo it, no dark fringe
+    '  vec3 col = c.rgb * expo * tint;',
     '  float l = dot(col, vec3(0.299, 0.587, 0.114));',
     '  col = mix(vec3(l), col, sat); col = mix(col, vec3(dot(col, vec3(0.299, 0.587, 0.114))), bw);',
     '  col = (col - 0.5) * con + 0.5;',
     '  vec2 d = vUv - 0.5; col *= 1.0 - vig * smoothstep(0.25, 0.75, length(d * vec2(1.15, 1.0)));',
     '  col += (rnd(vUv * 731.0) - 0.5) * grain;',
     '  col = clamp(col, 0.0, 1.0) * fade;',
-    '  if (keyOn > 0.5) col = mix(keyCol, col, clamp(c.a, 0.0, 1.0));',  // green screen: empty background = the pure key colour
-    '  gl_FragColor = vec4(col, 1.0);',
+    '  float al = clamp(c.a, 0.0, 1.0);',
+    '  if (keyOn > 1.5) gl_FragColor = vec4(col * al, al);',  // clear background: a real alpha channel (premultiplied canvas)
+    '  else { if (keyOn > 0.5) col = mix(keyCol, col, al);',  // green screen: empty background = the pure key colour
+    '  gl_FragColor = vec4(col, 1.0); }',
     '}'].join('\n');
 
   function Stage(el, o) {
@@ -45,7 +48,7 @@
     this.over = document.createElement('canvas'); this.over.className = 'vt-over';
     el.appendChild(this.canvas); el.appendChild(this.over);
     try {
-      this.renderer = new T.WebGLRenderer({ canvas: this.canvas, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+      this.renderer = new T.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: this.mode === 'edit' || !!o.alpha, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
     } catch (e) {
       el.classList.add('vt-nogl');
       var msg = document.createElement('div'); msg.className = 'vt-nogl-msg'; msg.textContent = 'This browser can\'t show 3D (WebGL is off).';
@@ -215,6 +218,7 @@
     if (cm.roll) this.cam.rotateZ(cm.roll);
     this.cam.fov = cm.fov; this.cam.updateProjectionMatrix();
     this.camShot = cm;
+    if (this.solo && this.actors[this.solo]) this._soloCam();
     if (this.mode === 'edit' && this.camGizmo) {
       this.camGizmo.position.copy(this.cam.position); this.camGizmo.quaternion.copy(this.cam.quaternion);
       this.camGizmo.visible = this.view === 'director';
@@ -256,13 +260,25 @@
     var total = this.total, fade = 1;
     if (this.doc.d.look.fades !== false && this.o.fades !== false && this.mode !== 'edit') fade = Math.min(1, t / 0.6 + 0.0001, (total - t) / 0.8 + 0.0001);
     u.fade.value = this._key ? 1 : Math.max(0, fade);  // keyed video: no fade to black (it would tint the key)
-    u.keyOn.value = this._key ? 1 : 0;
+    u.keyOn.value = this._key === 'clear' ? 2 : this._key ? 1 : 0;
     if (this._key) {  // the exact key colour in the file (raw values: no colour-space conversion on this pass)
-      var hx = parseInt(this._key.slice(1), 16);
+      var hx = this._key === 'clear' ? 0 : parseInt(this._key.slice(1), 16);
       u.keyCol.value.set((hx >> 16 & 255) / 255, (hx >> 8 & 255) / 255, (hx & 255) / 255); u.vig.value = 0; u.grain.value = 0;
     }
   };
-  /* green screen (exports): hex = the key colour (the set, floor and fog go; the characters keep the film look), null = back */
+  /* one character alone in the picture, whole body, straight on (stickers); null = the film's own camera and cast */
+  Stage.prototype.setSolo = function (aid) {
+    this.solo = aid && this.actors[aid] ? aid : null;
+    Object.keys(this.actors).forEach(function (k) { this.actors[k].root.visible = !this.solo || k === this.solo; }, this);
+    this._dirty = true;
+  };
+  Stage.prototype._soloCam = function () {
+    var a = this.actors[this.solo], p = a.root.position, f = a.root.rotation.y, h = a.height, ar = this.cam.aspect || 1;
+    var dist = (h * 1.32) / 2 / Math.tan(13 * D2R) * Math.max(1, 1 / ar);
+    this.cam.position.set(p.x + Math.sin(f) * dist, h * 0.62, p.z + Math.cos(f) * dist); this.cam.up.set(0, 1, 0);
+    this.cam.lookAt(p.x, h * 0.55, p.z); this.cam.fov = 26; this.cam.updateProjectionMatrix();
+  };
+  /* green screen (exports): hex = the key colour, or 'clear' for a transparent background (the set, floor and fog go; the characters keep the film look), null = back */
   Stage.prototype.setKey = function (hex) {
     hex = hex || null;
     if (hex === this._key || !this.set) return;
@@ -371,10 +387,12 @@
     opts = opts || {};
     var r = this.renderer, prevSize = r.getSize(new T.Vector2()), prevDpr = r.getPixelRatio(), prevT = this.time;
     this.time = t; var prevD = this._drawT; this._drawT = t;
+    if (this.solo) this.cam.aspect = w / h;
     this.pose(t); this.set.update(t);
     r.setPixelRatio(1); r.setSize(w, h, false);
     this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
-    r.setScissorTest(false); r.setRenderTarget(null); r.setClearColor(0x000000, 1); r.clear();
+    r.setScissorTest(false); r.setRenderTarget(null); r.setClearColor(0x000000, this._key === 'clear' ? 0 : 1); r.clear();
+    if (this._key === 'clear') ctx2.clearRect(0, 0, w, h);
     var savedMode = this.mode; if (opts.final) this.mode = 'film';
     this._renderGraded(w, h, 0, 0, null);
     ctx2.drawImage(this.canvas, 0, 0, w, h);

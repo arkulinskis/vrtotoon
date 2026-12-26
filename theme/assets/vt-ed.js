@@ -142,10 +142,16 @@
   };
   ed.passMeta = function (p) { return JSON.stringify({ uid: p.uid, actor: p.actor, source: p.source, dur: Math.round((p.dur || 0) * 1000) / 1000, clips: p.clips }); };
   ed.passMotion = function (p) { return JSON.stringify(VT.packMotion(p.motion)); };
+  // the face acted in the same pass (webcam, or a feeling picked on the stage), or null
+  ed.passFace = function (p) {
+    var f = p.face; if (!f) return null;
+    return JSON.stringify({ v: f.v, fps: f.fps, n: f.n, k: f.k, s: f.s, gain: f.gain, mouth: f.mouth });
+  };
   /* add a kept pass to the engine's takes (after the server saved it) */
   ed.addPass = function (takes, p, savedJson) {
     var saved = savedJson ? JSON.parse(savedJson) : null;
     var t = takes.add({ uid: p.uid, actor: p.actor, source: p.source, clips: (saved && saved.clips) || p.clips, dur: p.dur, motion: p.motion, created: saved && saved.created, stars: 0, temp: false });
+    if (p.face && VT.unpackFace) t.face = VT.unpackFace(Object.assign({}, p.face));
     if (saved) { t.motionUrl = saved.motion_key ? VT.mediaUrl(saved.motion_key) : null; t.audioUrl = saved.audio_key ? VT.mediaUrl(saved.audio_key) : null; t.faceUrl = saved.face_key ? VT.mediaUrl(saved.face_key) : null; }
     if (p.buffer) t.buffer = p.buffer;
     else if (p.audio) p.audio.arrayBuffer().then(function (ab) { VT.audioCtx().decodeAudioData(ab, function (b) { t.buffer = b; }, function () {}); });

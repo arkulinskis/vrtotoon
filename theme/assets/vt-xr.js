@@ -84,7 +84,7 @@
     this.o = o || {}; this.el = el;
     this.doc = o.doc; this.takes = o.takes || new VT.Takes();
     this.state = 'ready'; this.note = ''; this.mode = 'flat'; this.range = [];
-    this._puppet = { mx: 0.4, my: 0.1, down: false, point: false, yaw: 0, pitch: 0, lean: 0 };
+    this._puppet = VT.newPuppet();
     this.prompter = document.createElement('canvas'); this.prompter.width = 1024; this.prompter.height = 512;
     this.stage = new VT.Stage(el, { mode: 'film', doc: this.doc, takes: this.takes, interactive: false, muted: true, maxDpr: 1.5 });
     if (this.stage.dead) { this.dead = true; return; }
@@ -316,21 +316,83 @@
     for (var i = 0; i < 4; i++) info.curl[i] += (c[i] - info.curl[i]) * 0.5;
     return info.curl.map(function (v) { return Math.round(v * 1000) / 1000; });
   };
-  Perform.prototype._readPuppet = function () {
-    var a = this.stage.actors[this.actor]; if (!a) return null;
-    var P = this._puppet, h = a.def.build.h, t = performance.now() / 1000;
-    var base = VT.proceduralPose(a, { t: t, seed: 4, speaking: this._level > 0.15, talk: this._level });
-    var sh = a.P.hipY + a.P.torsoH * 0.8;
-    var rx = a.P.torsoW * 1.2 + P.mx * 0.42 * h, ry = sh + P.my * 0.42 * h, rz = 0.22 * h + Math.max(0, 0.2 - Math.abs(P.mx) * 0.2) * h;
+  /* ---- the desk puppet (shared with the live stage and the landing page, vt-try.js)
+     The mouse sets targets; springs carry the head, both hands and the body there, so a quick flick swings through and
+     settles like a puppet on strings. The other hand answers with a smaller move of its own. */
+  VT.newPuppet = function () { return { mx: 0.4, my: 0.1, down: false, point: false, yaw: 0, pitch: 0, lean: 0, feel: null, both: false, s: {} }; };
+  function spring(P, k, to, dt, stiff, damp) {
+    var s = P.s[k] || (P.s[k] = { x: to, v: 0 });
+    for (var left = Math.min(0.1, dt); left > 0; left -= 1 / 120) {
+      var h = Math.min(left, 1 / 120);
+      s.v += ((to - s.x) * stiff - s.v * damp) * h; s.x += s.v * h;
+    }
+    return s.x;
+  }
+  VT.puppetPose = function (a, P, level) {
+    var h = a.def.build.h, now = performance.now() / 1000, dt = P.at ? Math.min(0.1, now - P.at) : 0; P.at = now;
+    level = level || 0;
+    var base = VT.proceduralPose(a, { t: now, seed: 4, speaking: level > 0.15, talk: level });
+    var X = spring(P, 'mx', P.mx, dt, 190, 19), Y = spring(P, 'my', P.my, dt, 190, 19);
+    var yawS = spring(P, 'yaw', P.yaw + P.mx * 16, dt, 90, 15), pitchS = spring(P, 'pitch', P.pitch - P.my * 9, dt, 90, 15);
+    var lean = spring(P, 'lean', P.lean, dt, 70, 12), grab = spring(P, 'grab', P.down ? 1 : 0, dt, 260, 26);
+    var sh = a.P.hipY + a.P.torsoH * 0.8, tw = a.P.torsoW, reach = a.P.upper + a.P.fore;
     var gr = P.down ? 1 : P.point ? 2 : P.shapeR != null ? P.shapeR : 7;
-    var fwd = P.down || P.point || gr === 3;  // fists and points reach forward, palm in; open hands face the camera
-    base.r = { p: [rx, ry, rz], q: fwd ? VT.handQ(0.12, 0.1, 1, -1, 0, 0) : VT.handQ(-0.15 + P.mx * 0.2, 1, 0.25 - P.my * 0.35, -0.25, 0, 1), g: gr, c: VT.handCurls(gr) };
-    if (P.shapeL != null) { base.l.g = P.shapeL; base.l.c = VT.handCurls(P.shapeL); base.l.p[1] += 0.12 * h; base.l.p[2] += 0.14 * h; base.l.q = VT.handQ(0.15, 1, 0.25, 0.25, 0, 1); }
-    var hp = base.head.p;
-    var yaw = P.yaw + P.mx * 14, pitch = P.pitch - P.my * 8;
-    base.head = { p: [hp[0] + P.lean * 0.08 * h, hp[1], hp[2] + Math.abs(P.lean) * 0.02], q: VT.quatYXZ(pitch, yaw, -P.lean * 8) };
+    function hand(side, x, y, g, c) {  // side +1 = the rig's 'r' arm; the hand points where its forearm points
+      var p = [side * (tw * 1.15 + (side > 0 ? x : -x) * 0.42 * h), sh + y * 0.44 * h, 0.2 * h + Math.max(0, 0.2 - Math.abs(x) * 0.2) * h + grab * 0.06 * h];
+      var elbow = [side * (tw * 1.15 + a.P.upper * 0.35), sh - a.P.upper * 0.85, -a.P.upper * 0.05];
+      var f = [p[0] - elbow[0], p[1] - elbow[1], p[2] - elbow[2]];
+      var punch = g === 1 || g === 2 || g === 3;  // fists, points and thumbs up: palm in; open hands show the palm
+      return { p: p, q: punch ? VT.handQ(f[0], f[1], f[2], -side, 0, 0.15) : VT.handQ(f[0], f[1], f[2], -0.3 * side, 0, 1), g: g, c: c };
+    }
+    if (!P.cur) P.cur = VT.handCurls(gr);
+    VT.handCurls(gr).forEach(function (v, i) { P.cur[i] += (v - P.cur[i]) * Math.min(1, dt * 16); });
+    if (P.both) X = Math.max(-0.3, X);  // two mirrored hands meet in the middle, they don't cross
+    base.r = hand(1, X, Y, gr, P.cur.map(function (v) { return Math.round(v * 1000) / 1000; }));
+    var wantL = P.both || P.shapeL != null ? 1 : 0, wl = spring(P, 'wl', wantL, dt, 80, 16);
+    if (wl > 0.02) {  // the other hand: a mirror of the first (both) or held up with its own shape
+      var gl = P.shapeL != null ? P.shapeL : gr;
+      var L = P.both ? hand(-1, -X, spring(P, 'ly', P.my * 0.9, dt, 120, 14), gl, P.shapeL != null ? VT.handCurls(gl) : base.r.c) : hand(-1, 0.15, -0.12, gl, VT.handCurls(gl));
+      base.l = { p: base.l.p.map(function (v, i) { return v + (L.p[i] - v) * Math.min(1, wl); }), q: L.q, g: gl, c: L.c };
+    } else {  // it still answers: a small counter-swing
+      base.l.p[0] += X * 0.03 * h; base.l.p[1] += Math.max(0, Y) * 0.05 * h; base.l.p[2] += 0.03 * h + Math.max(0, Y) * 0.05 * h;
+    }
+    var stretch = Math.max(0, Math.hypot(base.r.p[0] - tw, base.r.p[1] - sh) / reach - 0.7);  // reaching far takes the body along
+    var hp = base.head.p, body = lean * 0.09 * h + X * (0.02 + stretch * 0.05) * h;
+    base.head = { p: [hp[0] + body, hp[1] + Math.max(0, Y - 0.6) * 0.03 * h, hp[2] + Math.abs(lean) * 0.02 * h], q: VT.quatYXZ(pitchS, yawS, -lean * 9 - X * 2) };
     return base;
   };
+  // a feeling as the 11 face controls (vt-face.js), so a feeling picked while performing is recorded like a camera face
+  VT.feelFace = function (emo) {
+    var f = VT.faceOf(emo || 'neutral'), n = VT.faceOf('neutral'), t = 0.3, out = {};
+    function d(k) { return ((f[k] || 0) - (n[k] || 0)) * t; }  // mixCamFace adds a hint of the directed feeling: leave room for it
+    out.lidL = out.lidR = VT.clamp((f.lid || 0) - d('lid') * 0.5, -0.4, 1);
+    out.browL = VT.clamp((f.browY || 0) / 0.85 + (f.browAsym || 0) * 0.6, -1, 1); out.browR = VT.clamp((f.browY || 0) / 0.85, -1, 1);
+    out.browTilt = VT.clamp((f.browTilt || 0) / 28, -1, 1);
+    out.curve = VT.clamp(f.curve || 0, -1, 1); out.open = VT.clamp(f.open || 0, 0, 1); out.wide = f.wide == null ? 0.5 : f.wide;
+    out.smirk = VT.clamp((f.browAsym || 0) * 0.6, -1, 1); out.gx = 0; out.gy = f.look ? 0.8 : 0;
+    return out;
+  };
+  Perform.prototype._readPuppet = function () {
+    var a = this.stage.actors[this.actor];
+    return a ? VT.puppetPose(a, this._puppet, this._level) : null;
+  };
+  /* the face the performer acts right now: the camera's (webcam puppet) or the feeling they picked (desk puppet);
+     null = the script's feelings drive the face, as always. Smoothed; {lidL .. gy} */
+  Perform.prototype._readFace = function () {
+    if (this.mode !== 'flat') return null;
+    if (this._camLive()) return this.camFace !== false ? this._cam.faceNow() : null;
+    var P = this._puppet;
+    if (!P.feel) { this._feel = null; return null; }
+    var to = VT.feelFace(P.feel), now = performance.now(), dt = Math.min(0.1, (now - (this._feelAt || now)) / 1000), cur = this._feel; this._feelAt = now;
+    if (!cur) cur = this._feel = VT.feelFace('neutral');
+    Object.keys(to).forEach(function (k) { cur[k] += (to[k] - cur[k]) * Math.min(1, dt * 11); });
+    return cur;
+  };
+  Perform.prototype.setFeel = function (id) { this._puppet.feel = id && VT.EMO[id] ? id : null; this._emit(); return this._puppet.feel; };
+  Perform.prototype.setBoth = function (on) { this._puppet.both = !!on; this._emit(); };
+  Perform.prototype.setCamFace = function (on) { this.camFace = !!on; this._emit(); };
+  VT.FEELS = ['happy', 'laugh', 'angry', 'surprised', 'sad', 'smug'];
+  VT.FEEL_KEYS = ['KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN'];
   Perform.prototype._input = function (el) {
     var self = this, P = this._puppet;
     this._onMove = function (ev) {
@@ -351,6 +413,9 @@
       if (ev.code === 'KeyQ') P.lean = on ? -1 : 0;
       if (ev.code === 'KeyE') P.lean = on ? 1 : 0;
       if (ev.code === 'KeyF') P.point = on;
+      if (ev.code === 'KeyR' && on && !ev.repeat) self.setBoth(!P.both);
+      var fk = VT.FEEL_KEYS.indexOf(ev.code);  // Z X C V B N: a feeling, again = back to the script's own
+      if (on && fk >= 0 && !ev.repeat && !ev.ctrlKey && !ev.metaKey) self.setFeel(P.feel === VT.FEELS[fk] ? null : VT.FEELS[fk]);
       var dg = /^Digit([1-8])$/.exec(ev.code);  // 1-8: a hand shape for the mouse hand (Shift: the other hand); again = relaxed
       if (on && dg && !ev.repeat) {
         var n = +dg[1] - 1, k2 = ev.shiftKey ? 'shapeL' : 'shapeR';
@@ -416,7 +481,7 @@
   };
   Perform.prototype._startRec = function () {
     var self = this, d = this.doc.d, L = this.stage.film.L;
-    this.state = 'rec'; this._tau = 0; this._frames = []; this._mouth = []; this._acc = 0;
+    this.state = 'rec'; this._tau = 0; this._frames = []; this._mouth = []; this._acc = 0; this._faces = [];
     this._camPass = this.mode === 'flat' && this._camLive();
     var nf = this._noise.length ? this._noise.slice().sort(function (a, b) { return a - b; })[Math.floor(this._noise.length * 0.6)] : 0.004;
     this._thresh = Math.max(0.012, nf * 3.2);
@@ -495,11 +560,12 @@
       return String.fromCharCode(48 + Math.round(o * 9)) + String.fromCharCode(48 + Math.round(w * 9));
     }).join('');
     var n = this._frames.length / VT.FRAME;
+    if (!this._stream) m = '';  // a silent pass: the mouth flaps to the words, as it does for unrecorded lines
     var motion = { fps: FPS, n: n, k: VT.FRAME, f: Float32Array.from(this._frames), m: m };
     var clips = this._run.filter(function (r) { return r.start != null && r.dur != null; }).map(function (r) {
       return { beat: r.id, off: Math.round(r.start * 1000) / 1000, dur: Math.round(r.dur * 1000) / 1000, line: !!r.mine };
     });
-    this.pass = { uid: VT.uid('t'), actor: this.actor, source: this.mode === 'flat' ? (this._camPass ? 'cam' : 'desk') : 'vr', clips: clips, dur: this._tau, motion: motion, mic: !!this._stream };
+    this.pass = { uid: VT.uid('t'), actor: this.actor, source: this.mode === 'flat' ? (this._camPass ? 'cam' : 'desk') : 'vr', clips: clips, dur: this._tau, motion: motion, mic: !!this._stream, face: this._packFace(n) };
     var done = function () {
       self.pass.audio = self._chunks.length ? new Blob(self._chunks, { type: self._chunks[0].type || 'audio/webm' }) : null;
       self._previewPass();
@@ -514,6 +580,7 @@
     if (!p) return;
     this._prevSel = JSON.parse(JSON.stringify(this.doc.d.sel));
     var tk = this.takes.add({ uid: p.uid, actor: p.actor, clips: p.clips, motion: p.motion, source: p.source, temp: true });
+    if (p.face) tk.face = VT.unpackFace(Object.assign({}, p.face));
     var go = function () {
       p.clips.forEach(function (c) { self.doc.d.sel[c.beat + '|' + p.actor] = p.uid; });
       delete st.live[self.actor];
@@ -594,7 +661,8 @@
       var c = this._cur();
       if (c && c.mine) {
         var local = this._tau - c.start;
-        var loud = test.lineSecs ? local < test.lineSecs : lv.rms > this._thresh;
+        // no microphone (none, or blocked): your line lasts as long as reading it would, or until you press Next line
+        var loud = test.lineSecs ? local < test.lineSecs : this._stream ? lv.rms > this._thresh : local < c.plan;
         if (loud) { c.heard = true; c.speaking = true; c.quiet = 0; c.speechEnd = null; }
         else if (c.heard) { c.quiet += dt * (test.speed || 1); if (c.quiet > 0.08 && c.speechEnd == null) c.speechEnd = local - c.quiet; if (c.quiet > 0.75) c.speaking = false; }
         if (c.dur == null && c.heard && !c.speaking) this._endLine();
@@ -608,6 +676,7 @@
         var fr = this._live || this._read();
         if (fr) this._push(fr);
         this._mouth.push([lv.rms, lv.zcr]);
+        this._pushFace();
       }
       if (Math.floor(this._tau * 4) !== this._lastEmit) { this._lastEmit = Math.floor(this._tau * 4); this._emit(); }
     }
@@ -637,6 +706,18 @@
     var base = VT.proceduralPose(a, { t: performance.now() / 1000, seed: 4, speaking: false, talk: 0 });  // your hands are your own
     return this._cam.pose(a, base);
   };
+  // the acted face, 30 times a second, in take time. A pass where nobody acted a face keeps none (the script's feelings stay).
+  Perform.prototype._pushFace = function () {
+    var f = this._readFace(), S = this._faces, t = this._frames.length / VT.FRAME / FPS;
+    if (f) { S.push({ t: t, v: VT.faceArr(f) }); this._faceHit = (this._faceHit || 0) + 1; }
+    else if (S.length) S.push({ t: t, v: S[S.length - 1].v });  // out of the picture for a moment: hold the last face
+  };
+  Perform.prototype._packFace = function (n) {
+    var S = this._faces || [], hits = this._faceHit || 0; this._faceHit = 0;
+    if (!VT.packFace || !S.length || hits < Math.max(6, n * 0.15)) return null;
+    // with a microphone the voice moves the mouth (steadier than the camera); silent webcam takes use the camera's jaw
+    return VT.packFace(S, { gain: this._camPass ? 1.25 : 1, mouth: this._camPass && !this._stream });
+  };
   Perform.prototype._push = function (fr) {
     var f = this._frames;
     function v(x, n) { for (var i = 0; i < n; i++) f.push(x && x[i] != null ? x[i] : 0); }
@@ -660,6 +741,11 @@
     p.face = VT.faceOf(emo || this.stage.film.emotion(this.actor, this._filmT()));
     p.mouth = { open: this._level, wide: 0.5 };
     p.blink = VT.blinkAt(performance.now() / 1000, 2);
+    var acted = this._readFace();
+    if (acted) {
+      p.face = VT.mixCamFace(p.face, VT.faceGain(acted, this._camLive() ? 1.25 : 1), 1);
+      if (this._camLive()) { p.blink = 0; if (this._stream) p.face.open = Math.min(p.face.open, 0.25); }
+    }
     p.time = performance.now() / 1000;
     a.setPose(p);
   };
@@ -883,7 +969,8 @@
       sub: v.sub || '', count: this.state === 'countdown' ? Math.max(1, Math.ceil(this._count)) : 0, time: this._tau || 0,
       beat: this._ri == null ? -1 : this._ri, beats: this.range.length, lines: this.myLines(), mic: !!this._stream, micError: this._micError || '',
       clips: this.pass ? this.pass.clips.length : 0, cam: this._cam ? this._cam.state : 'off', camMsg: this._cam ? this._cam.msg : '',
-      camHands: this._cam ? this._cam.info().hands : 0 });
+      camHands: this._cam ? this._cam.info().hands : 0, feel: this._puppet.feel || '', both: !!this._puppet.both, camFace: this.camFace !== false,
+      hasFace: !!(this.pass && this.pass.face) });
   };
   Perform.prototype.setNote = function (text) { this.note = text || ''; };
   Perform.prototype.replaceDoc = function (data) {

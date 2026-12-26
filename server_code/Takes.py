@@ -42,7 +42,7 @@ def clean_clips(clips, beat_ids):
     return out
 
 
-def save_take(p, owner, meta, motion_json, audio):
+def save_take(p, owner, meta, motion_json, audio, face_json=None):
     """Validate and store one pass; select its clips in the production. Returns C.ok(take=...) or C.fail."""
     meta = meta if isinstance(meta, dict) else {}
     uid = meta.get("uid")
@@ -80,7 +80,14 @@ def save_take(p, owner, meta, motion_json, audio):
         dur = min(3600.0, max(0.0, float(meta.get("dur") or 0)))
     except (TypeError, ValueError):
         dur = 0.0
-    t = app_tables.takes.add_row(production=p, owner=owner, uid=uid, actor=actor, source=source, clips=clips, dur=round(dur, 3),
+    face = None
+    if face_json:  # the face acted in the same pass: the same 11 controls the face booth keeps, never a picture
+        track, err = clean_face(face_json, dur)
+        if err:
+            return C.fail(err)
+        track.pop("vm", None)
+        face = anvil.BlobMedia("application/json", json.dumps(track, separators=(",", ":")).encode("utf-8"), name=uid + "-face.json")
+    t = app_tables.takes.add_row(production=p, owner=owner, uid=uid, actor=actor, source=source, clips=clips, dur=round(dur, 3), face=face,
                                  motion=motion, audio=audio, asset="", key=C.rand_key(24), stars=0, created=C.now(), is_demo=False)
     if meta.get("select", True):
         sel = dict(doc.get("sel") or {})
