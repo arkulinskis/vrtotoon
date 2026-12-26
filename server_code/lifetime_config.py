@@ -10,14 +10,16 @@ Written by tools/lifetime_rollout.py from APP_MAKER/money/lifetime/plan.json; ed
 """
 APP_NAME = "VRtoToon"
 FREE = [
-    "The studio with a few characters; exports carry a watermark",
+    "Acting with the mouse, a webcam or a headset, and the whole studio",
+    "Video export with no watermark, green screen, Blender and Godot",
+    "The live stage for streams, small GIF stickers, screening links and embeds",
 ]
 PAID = [
-    "HD export without watermark",
-    "Every character",
-    "The face booth",
-    "All canvas sizes",
+    "See-through video and PNG frames for your own edits",
+    "Large GIF stickers with no name on them",
+    "Your own VRM characters in your films",
+    "Embeds without the VRtoToon line",
 ]
-PRICE = 34
+PRICE = 19
 CAPS = {}
 FREE_CAPS = {}

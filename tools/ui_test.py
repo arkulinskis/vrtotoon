@@ -117,7 +117,7 @@ def main():
     start(restart="--restart" in args)
     out = pathlib.Path(tempfile.mkdtemp(prefix=KEY + "-ui-"))
     failed = False
-    suites = (("flow.js", "1280,1000"), ("phone.js", "390,844"), ("admin.js", "1280,1000"))
+    suites = (("flow.js", "1280,1000"), ("phone.js", "390,844"), ("admin.js", "1280,1000"), ("lifetime.js", "1280,1000"))
     if "--only" in args:  # e.g. --only flow
         suites = [x for x in suites if x[0].startswith(args[args.index("--only") + 1])]
     for script, window in suites:

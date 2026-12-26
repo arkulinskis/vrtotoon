@@ -18,6 +18,11 @@
         col: b.kind === 'action' ? '#8a7e82' : (colOf[b.who] || '#888'), source: tk ? tk.source : '' };
     }));
   };
+  // the parts of the film an export can take: every line and action with its seconds
+  ed.spans = function (doc, takes) {
+    var L = doc.layout(takes && takes.map);
+    return JSON.stringify(doc.d.beats.map(function (b, i) { var x = L.by[b.id] || {}; return { id: b.id, label: (i + 1) + '. ' + (b.kind === 'action' ? 'ACTION' : nameOf(doc, b.who)) + ': ' + String(b.text || '').slice(0, 40), from: x.start || 0, to: (x.start || 0) + (x.dur || 0) }; }));
+  };
   ed.cast = function (doc) {
     return JSON.stringify(doc.d.cast.map(function (c, i) {
       var def = VT.charDef(c.char, doc.d.custom), lines = doc.d.beats.filter(function (b) { return b.kind === 'line' && b.who === c.id; });
@@ -172,6 +177,9 @@
     ed._job = job;
     return job.done;
   };
+  // exports that report progress: the options with a bar to fill, and the job kept so Stop can reach it
+  ed.withBar = function (o, bar) { return Object.assign({}, o, { onProgress: function (p) { if (bar) bar.style.width = Math.round(p * 100) + '%'; } }); };
+  ed.runJob = function (job) { ed._job = job; return job.done; };
   ed.cancelExport = function () { if (ed._job) ed._job.cancel(); };
   /* resolves true only once the clipboard really has it (a refused permission or http page rejects the promise) */
   ed.copy = function (text) { try { return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return false; }); } catch (e) { return false; } };

@@ -7,6 +7,14 @@
     <anvil-component type="Button" name="copy_button" prop:text="Copy" prop:role='["btn", "ic-copy"]'></anvil-component>
     <anvil-component type="Link" name="open_link" prop:text="Open the screening room" prop:role='["btn", "btn-ghost", "ic-play"]'></anvil-component>
   </div>
+  <div class="share-embed" anvil:name="embed_box">
+    <b>On your own website</b>
+    <p class="small">Paste this where the film should play. It stops when you unshare the picture.</p>
+    <div class="share-link">
+      <anvil-component type="TextBox" name="embed_text" prop:enabled="false"></anvil-component>
+      <anvil-component type="Button" name="embed_button" prop:text="Copy" prop:role='["btn", "ic-copy"]'></anvil-component>
+    </div>
+  </div>
   <anvil-component type="Label" name="poster_note" prop:role='["fine-print"]'></anvil-component>
   <div class="ui-row end">
     <anvil-component type="Button" name="poster_button" prop:text="Use the current frame as the poster" prop:role='["btn", "btn-ghost", "ic-image"]'></anvil-component>

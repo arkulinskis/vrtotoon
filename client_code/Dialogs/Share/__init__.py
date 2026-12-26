@@ -1,3 +1,4 @@
+import anvil.server
 from anvil import *
 from anvil.js import window
 
@@ -18,10 +19,13 @@ class Share(ShareTemplate):
 
     def _draw(self):
         on = self.result["shared"] and self.result["share_key"]
-        self.link_box.visible = bool(on)
+        self.link_box.visible = self.embed_box.visible = bool(on)
         if on:
             url = window.location.href.split("#")[0] + router.href("screen", self.result["share_key"])
             self.link_box_text.text = url
+            w, h = vt.snap_size(vt.doc_aspect(self.p.get("data")), 720)
+            self.embed_text.text = ('<iframe src="%s/embed/%s" width="%d" height="%d" style="border:0;max-width:100%%" loading="lazy" allowfullscreen title="%s"></iframe>'
+                                    % (anvil.server.get_api_origin(), self.result["share_key"], w, h + 34, str(self.p.get("title") or "Film").replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")))
             state.set_attr(self.open_link, "href", router.href("screen", self.result["share_key"]))
         self.poster_note.text = "It has a poster." if self.p.get("poster") else "No poster yet: the cast stands in for one."
 
@@ -40,6 +44,13 @@ class Share(ShareTemplate):
             state.toast("Link copied", "ok")
         else:
             state.toast("Couldn't copy: select the link and copy it by hand.", "error")
+
+    @handle("embed_button", "click")
+    def embed_button_click(self, **event_args):
+        if vt.VT.ed.copy(self.embed_text.text or ""):
+            state.toast("Embed code copied", "ok")
+        else:
+            state.toast("Couldn't copy: select the code and copy it by hand.", "error")
 
     @handle("poster_button", "click")
     def poster_button_click(self, **event_args):

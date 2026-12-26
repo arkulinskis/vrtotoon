@@ -301,8 +301,48 @@ assert ok(call("stage_rtc_answer", pid, o2["id"]))["waiting"] is False
 ok(call("stage_rtc_offer", pid, None))
 assert T.stage_links.search()[0]["rtc"] is None, "hanging up clears the offer"
 
+# the face acted in the same pass (webcam, or a feeling picked on the stage) is checked like the face booth's
+for wrong in ("{not json", json.dumps(dict(FACE, s="VV"))):
+    bad(call("stage_save_pass", pid, dict(meta, uid="t_onepass0"), MOTION, None, wrong))
+assert not [t for t in T.takes.search() if t["uid"] == "t_onepass0"], "a refused face leaves no half-saved take"
+one = ok(call("stage_save_pass", pid, dict(meta, uid="t_onepass1"), MOTION, None, json.dumps(FACE)))["take"]
+assert one["face_key"] and anvil.server.ENDPOINTS["/m/:key"](key=one["face_key"]).status == 200
+assert not ok(call("stage_save_pass", pid, dict(meta, uid="t_onepass2"), MOTION, None))["take"]["face_key"], "a pass without a face, as before"
+
+# ---------------------------------------------------------------------------------- embeds (/_/api/embed/<share key>)
+def embed_page(k):
+    r = anvil.server.ENDPOINTS["/embed/:key"](key=k)
+    b = r.body
+    return r.status, b if isinstance(b, str) else b.get_bytes().decode()
+
+
+as_user(ana)
+nasty = T.productions.get_by_id(pid)
+was = (nasty["title"], nasty["data"], nasty["shared"], nasty["share_key"], nasty["reports"])
+nasty["title"] = '</title><script>alert(1)</script>'
+nasty["data"] = dict(nasty["data"], title="</script><script>alert(2)</script>")
+nasty.update(shared=True, share_key="embedkey01", reports=0)
+status, page = embed_page("embedkey01")
+assert status == 200 and "<script>alert" not in page and "</script><script>alert" not in page, "titles are escaped"
+assert "Made with VRtoToon" in page and "Report" in page and "ana@example.com" not in page
+assert json.loads(page.split('id="data">')[1].split("</script>")[0])["takes"], "the film is in the page"
+nasty["reports"] = 3
+assert embed_page("embedkey01")[0] == 404, "three reports take embeds down too"
+nasty.update(reports=0, shared=False)
+assert embed_page("embedkey01")[0] == 404 and embed_page("nothing")[0] == 404
+nasty.update(title=was[0], data=was[1], shared=was[2], share_key=was[3], reports=was[4])
+
 # ---------------------------------------------------------------------------------- wardrobe
 as_user(ana)
+v = {"base": "max", "name": "Mine", "vrm": {"id": "0123456789abcdef", "name": "Mine", "url": "https://evil"}}
+assert ok(call("wardrobe_save", "c_vrmvrm01", v))["item"]["def"]["vrm"] == {"id": "0123456789abcdef", "name": "Mine"}
+assert "vrm" not in ok(call("wardrobe_save", "c_vrmvrm02", dict(v, vrm={"id": "../../x"})))["item"]["def"]
+anvil.secrets.SECRETS["stripe_secret_key"] = "sk_test_123"
+bad(call("wardrobe_save", "c_vrmvrm03", v), "with payments on, a new own model needs lifetime access")
+ok(call("wardrobe_save", "c_vrmvrm01", dict(v, name="Renamed")), "what someone already has stays editable")
+del anvil.secrets.SECRETS["stripe_secret_key"]
+for u in ("c_vrmvrm01", "c_vrmvrm02"):
+    ok(call("wardrobe_delete", u))
 bad(call("wardrobe_save", "bad", {"base": "max"}))
 bad(call("wardrobe_save", "c_abcdef12", {"name": "No base"}))
 w = ok(call("wardrobe_save", "c_abcdef12", {"base": "max", "name": "Max Noir", "colors": {"shirt": "#111111", "skin": "red"}, "build": {"h": 9}, "hat": "fedora", "evil": 1}))

@@ -1,7 +1,7 @@
 from anvil import *
 
 from ._anvil_designer import CastingTemplate
-from ... import router, state, vt
+from ... import lifetime, router, state, vt
 
 
 class Casting(CastingTemplate):
@@ -31,7 +31,7 @@ class Casting(CastingTemplate):
                 r = state.call("wardrobe_list")
                 self._wardrobe = r["items"] if r else []
             self.section_title.text = "My wardrobe"
-            self.cast_panel.items = [{"uid": w["uid"], "name": w["name"], "tag": "Based on " + (vt.char_def(w["def"].get("base") or "max")["name"]),
+            self.cast_panel.items = [{"uid": w["uid"], "name": w["name"], "tag": ("Your own model" if w["def"].get("vrm") else "Based on " + vt.char_def(w["def"].get("base") or "max")["name"]),
                                       "def": vt.make_def(w["def"].get("base") or "max", w["def"]), "raw": w["def"], "custom": True} for w in self._wardrobe]
             self.empty.visible = not self._wardrobe
             return
@@ -45,6 +45,15 @@ class Casting(CastingTemplate):
     @handle("new_char_button", "click")
     def new_char_button_click(self, **event_args):
         router.go("wardrobe", "new", "max")
+
+    @handle("own_button", "click")
+    def own_button_click(self, **event_args):
+        if not lifetime.gate("Your own VRM character"):
+            return
+        from ...Dialogs.OwnCharacter import OwnCharacter
+        if alert(OwnCharacter(), buttons=[], role="app-dialog", large=True):
+            self._wardrobe = None
+            self._draw()
 
     @handle("surprise_button", "click")
     def surprise_button_click(self, **event_args):

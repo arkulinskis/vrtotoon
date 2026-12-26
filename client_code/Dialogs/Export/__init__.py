@@ -3,7 +3,7 @@ from anvil import *
 from anvil.js import window
 
 from ._anvil_designer import ExportTemplate
-from ... import vt
+from ... import lifetime, vt
 
 KEYS = [("The set (the finished film)", ""), ("Green screen", "#00b140"), ("Blue screen", "#0047bb"), ("Magenta screen (for green characters)", "#ff00ff")]
 
@@ -23,7 +23,21 @@ class Export(ExportTemplate):
         self.subs_check.checked = bool(vt.py(stage.doc.d.look.subs))
         self.bg_dd.items = KEYS
         self.bg_dd.selected_value = ""
-        self.progress.visible = False
+        self.progress.visible = self.cut_progress.visible = False
+        self.spans = {x["id"]: x for x in vt.rows(vt.VT.ed.spans(stage.doc, stage.takes))}
+        lines = [(x["label"], x["id"]) for x in self.spans.values()]
+        self.part_dd.items = lines + [("The whole film", "")]
+        self.part_dd.selected_value = lines[0][1] if lines else ""
+        self.solo_dd.items = [("Everyone, as the film shows them", "")] + [("Only %s, whole body" % c["name"].title(), c["id"]) for c in vt.cast_rows(stage.doc)]
+        self.solo_dd.selected_value = ""
+        lock = " (%s)" % lifetime.badge() if lifetime.badge() else ""
+        for b in (self.gif_big_button, self.alpha_button, self.png_button):
+            b.text = str(b.text) + lock
+        self.cut_note.text = "GIF stickers run up to %d seconds. PNG frames stop after %d pictures." % (vt.VT.GIF_MAX, vt.VT.MAX_FRAMES)
+        self.alpha_ok = bool(vt.VT.alphaMime())
+        if not self.alpha_ok:
+            self.cut_note.text += " See-through video needs Chrome or Edge."
+            self.alpha_button.enabled = False
         if not vt.VT.videoMime():
             self.video_button.enabled = False
             self.video_button.text = "This browser can't record video"
@@ -61,7 +75,10 @@ class Export(ExportTemplate):
         self.message.text, self.message.visible = text, bool(text)
 
     def _busy(self, on):
-        self.bg_dd.enabled = not on
+        self.bg_dd.enabled = self.part_dd.enabled = self.solo_dd.enabled = not on
+        for b in (self.gif_button, self.gif_big_button, self.png_button):
+            b.enabled = not on
+        self.alpha_button.enabled = not on and self.alpha_ok
         for b in (self.video_button, self.blender_button, self.glb_button, self.godot_button, self.srt_button, self.wav_button, self.txt_button, self.close_button):
             b.enabled = not on
 
@@ -93,33 +110,111 @@ class Export(ExportTemplate):
     def cancel_video_button_click(self, **event_args):
         vt.VT.ed.cancelExport()
 
+    # ---------------------------------------------------------------- stickers and see-through pictures
+    def _cut(self, kind, name, big=False):
+        """Run one see-through export. kind: "gif", "png" or "alpha" (video)."""
+        solo = self.solo_dd.selected_value or ""
+        part = self.spans.get(self.part_dd.selected_value or "")
+        opts = {"subs": False}
+        if part:
+            opts.update({"from": part["from"], "to": part["to"] + 0.25})
+        if solo:
+            opts["solo"] = solo
+        r = 1.0 if solo else vt.aspect(self.canvas_pick.value)["r"]
+        longest = {"gif": 480 if big else 240, "png": 1080, "alpha": 1080 if solo else 1280}[kind]
+        w, h = (longest, longest / r) if r >= 1 else (longest * r, longest)
+        opts.update(w=int(w / 2) * 2, h=int(h / 2) * 2)
+        self._busy(True)
+        self._shape(not solo)
+        self.cut_progress.visible = self.cancel_cut_button.visible = True
+        self._say("Making it, picture by picture. Keep this tab open.")
+        ed = vt.VT.ed
+        try:
+            if kind == "gif":
+                opts.update(clear=True, fps=12)
+                if not big:
+                    opts["credit"] = "vrtotoon"
+                r = ed.runJob(vt.VT.exportGif(self.stage, ed.withBar(opts, self.dom_nodes["cut_bar"])))
+                ext = "gif"
+            elif kind == "png":
+                r = ed.runJob(vt.VT.exportFrames(self.stage, ed.withBar(dict(opts, fps=24), self.dom_nodes["cut_bar"])))
+                ext = "zip"
+            else:
+                r = ed.exportVideo(self.stage, dict(opts, key="clear", fps=30), self.dom_nodes["cut_bar"])
+                ext = r.ext
+            vt.download(r.blob, "%s-%s.%s" % (self.name, name, ext))
+            size = r.blob.size / 1e6
+            self._say("Done: %s-%s.%s (%.1f MB) is in your downloads.%s" % (self.name, name, ext, size,
+                      " The film was longer than the limit, so only the first part is in it." if kind == "png" and r.cut else ""))
+        except Exception as e:
+            self._say("It stopped: %s" % (str(e) if "cancel" not in str(e) else "cancelled."))
+        finally:
+            self._shape(False)
+            self._busy(False)
+            self.cut_progress.visible = self.cancel_cut_button.visible = False
+
+    @handle("gif_button", "click")
+    def gif_button_click(self, **event_args):
+        self._cut("gif", "sticker")
+
+    @handle("gif_big_button", "click")
+    def gif_big_button_click(self, **event_args):
+        if lifetime.gate("Large GIF stickers"):
+            self._cut("gif", "sticker-large", big=True)
+
+    @handle("alpha_button", "click")
+    def alpha_button_click(self, **event_args):
+        if lifetime.gate("See-through video"):
+            self._cut("alpha", "see-through")
+
+    @handle("png_button", "click")
+    def png_button_click(self, **event_args):
+        if lifetime.gate("PNG frames"):
+            self._cut("png", "frames")
+
+    @handle("cancel_cut_button", "click")
+    def cancel_cut_button_click(self, **event_args):
+        vt.VT.ed.cancelExport()
+
+    def _toons(self, on):
+        """3D files hold the toons only: a person's own VRM model never leaves their device inside an export file."""
+        return vt.VT.own.plain(self.stage, on)
+
+    def _own_note(self, n):
+        return " Your own model stays out of 3D files: its stand-in toon is in there instead." if n else ""
+
     @handle("blender_button", "click")
     def blender_button_click(self, **event_args):
+        own = self._toons(True)
         self._busy(True)
         self._say("Baking every frame for Blender...")
         self._shape(True)
         try:
             z = vt.VT.blenderKit(self.stage, {"fps": 24})
             vt.download(z, self.name + "-blender.zip")
-            self._say("Done: %s-blender.zip. Unzip it, open import_vrtotoon.py in Blender's Scripting tab and press Run Script." % self.name)
+            self._say("Done: %s-blender.zip. Unzip it, open import_vrtotoon.py in Blender's Scripting tab and press Run Script.%s" % (self.name, self._own_note(own)))
         finally:
+            self._toons(False)
             self._shape(False)
             self._busy(False)
 
     @handle("glb_button", "click")
     def glb_button_click(self, **event_args):
+        own = self._toons(True)
         self._busy(True)
         self._shape(True)
         try:
             g = vt.VT.exportGLB(self.stage, {"fps": 24})
             vt.download(g.blob, self.name + ".glb")
-            self._say("Done: %s.glb (%d frames, %d animated channels)." % (self.name, g.info.frames, g.info.channels))
+            self._say("Done: %s.glb (%d frames, %d animated channels).%s" % (self.name, g.info.frames, g.info.channels, self._own_note(own)))
         finally:
+            self._toons(False)
             self._shape(False)
             self._busy(False)
 
     @handle("godot_button", "click")
     def godot_button_click(self, **event_args):
+        self._toons(True)
         self._busy(True)
         self._say("Baking every character's moves for Godot...")
         try:
@@ -130,6 +225,7 @@ class Export(ExportTemplate):
         except Exception as e:
             self._say("The Godot export stopped: %s" % e)
         finally:
+            self._toons(False)
             self._busy(False)
 
     @handle("srt_button", "click")

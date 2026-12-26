@@ -124,7 +124,7 @@ class Wardrobe(WardrobeTemplate):
 
     def _preview(self):
         d = self._def()
-        self.turntable.char = d
+        self.turntable.char = dict(d, vrm=None)  # with your own VRM model on it, this page dresses its stand-in toon
         self.title_label.text = d.get("name") or "My character"
         self.undo_button.enabled = bool(self.undo_stack)
         self.redo_button.enabled = bool(self.redo_stack)

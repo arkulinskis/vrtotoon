@@ -23,6 +23,24 @@
         <anvil-component type="Button" name="cancel_video_button" prop:text="Stop" prop:role='["btn", "btn-ghost"]' prop:visible="false"></anvil-component>
       </div>
     </div>
+    <div class="ex-card ex-cut">
+      <i class="ic ic-sparkle"></i>
+      <h3>Stickers and see-through pictures</h3>
+      <p class="small muted">Only the toons, with nothing behind them. Put them over your own footage, a stream or a chat.</p>
+      <div class="ui-grid two">
+        <label class="ui-field"><span>Which part</span><anvil-component type="DropDown" name="part_dd"></anvil-component></label>
+        <label class="ui-field"><span>Who</span><anvil-component type="DropDown" name="solo_dd"></anvil-component></label>
+      </div>
+      <div class="ui-row">
+        <anvil-component type="Button" name="gif_button" prop:text="Small GIF sticker" prop:role='["btn", "btn-primary", "ic-image"]'></anvil-component>
+        <anvil-component type="Button" name="gif_big_button" prop:text="Large GIF sticker" prop:role='["btn", "ic-image"]'></anvil-component>
+        <anvil-component type="Button" name="alpha_button" prop:text="See-through video (.webm)" prop:role='["btn", "ic-film"]'></anvil-component>
+        <anvil-component type="Button" name="png_button" prop:text="PNG frames (.zip)" prop:role='["btn", "ic-download"]'></anvil-component>
+        <anvil-component type="Button" name="cancel_cut_button" prop:text="Stop" prop:role='["btn", "btn-ghost"]' prop:visible="false"></anvil-component>
+      </div>
+      <div class="ex-progress" anvil:name="cut_progress"><div class="ex-bar" anvil:dom-node="cut_bar"></div></div>
+      <anvil-component type="Label" name="cut_note" prop:role='["fine-print"]'></anvil-component>
+    </div>
     <div class="ex-card">
       <i class="ic ic-box"></i>
       <h3>Blender kit</h3>

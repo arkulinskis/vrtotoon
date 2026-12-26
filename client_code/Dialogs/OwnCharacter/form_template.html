@@ -1,0 +1,24 @@
+<div class="ui char-sheet own-dlg">
+  <h2 class="dlg-h">Bring your own character</h2>
+  <p>A <b>.vrm</b> file from VRoid Studio (free), Blender or Unity, up to 60 MB. It acts with your mouse, webcam and headset takes, and shows in your exported videos. The file stays on this device and is never uploaded.</p>
+  <input type="file" accept=".vrm,.glb" class="own-file" anvil:dom-node="file" aria-label="Choose a VRM file" tabindex="-1">
+  <div class="cs-grid" anvil:name="ready_box">
+    <div class="cs-stage">
+      <anvil-component type="VRtoToon.Components.Turntable" name="turntable"></anvil-component>
+      <span class="cs-hint">Drag to turn</span>
+    </div>
+    <div class="cs-side ui-stack">
+      <anvil-component type="Label" name="about"></anvil-component>
+      <anvil-component type="Label" name="licence" prop:role='["own-licence"]'></anvil-component>
+      <label class="ui-field"><span>Name in your films</span><anvil-component type="TextBox" name="name_box"></anvil-component></label>
+      <label class="ui-field"><span>Stand-in toon (what people see online)</span><anvil-component type="DropDown" name="base_dd"></anvil-component></label>
+      <anvil-component type="CheckBox" name="ok_check" prop:text="I made this model, or its licence lets me use it in my films"></anvil-component>
+    </div>
+  </div>
+  <anvil-component type="Label" name="message" prop:role='["msg-note"]' prop:visible="false"></anvil-component>
+  <div class="ui-row end cs-foot">
+    <anvil-component type="Button" name="close_button" prop:text="Close" prop:role='["btn", "btn-ghost"]'></anvil-component>
+    <anvil-component type="Button" name="pick_button" prop:text="Choose a .vrm file" prop:role='["btn", "btn-primary", "ic-box"]'></anvil-component>
+    <anvil-component type="Button" name="save_button" prop:text="Add to my wardrobe" prop:role='["btn", "btn-primary", "ic-check"]' prop:visible="false"></anvil-component>
+  </div>
+</div>

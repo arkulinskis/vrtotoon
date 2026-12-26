@@ -28,6 +28,12 @@ class CharacterSheet(CharacterSheetTemplate):
         self.star_button.visible = signed_in and not self.custom
         self.variant_button.text = "Edit in the wardrobe" if self.custom else "Make my own version"
         self._result = None
+        self.vrm = (it.get("raw") or {}).get("vrm") if self.custom else None
+        if self.vrm:
+            self.variant_button.text = "Edit its stand-in toon"
+            here = bool(vt.VT.own.has(self.vrm["id"]))
+            self.tag_label.text = ("Your own model. The file is on this device only; online, people see its stand-in toon." if here else
+                                   "The model file isn't on this device, so its stand-in toon plays. Bring the same file in again and it is back.")
 
     def _chip(self, chip_id=None, kind=None, **event_args):
         if kind == "emo":
@@ -58,9 +64,14 @@ class CharacterSheet(CharacterSheetTemplate):
 
     @handle("delete_button", "click")
     def delete_button_click(self, **event_args):
-        if confirm("Pictures that already cast this variant keep their copy.", title="Delete %s from your wardrobe?" % self.item.get("name"),
+        note = "Pictures that already cast this variant keep their copy."
+        if self.vrm:
+            note = "The model file is removed from this device too. Pictures that cast it keep its stand-in toon."
+        if confirm(note, title="Delete %s from your wardrobe?" % self.item.get("name"),
                    buttons=[("Keep", False), ("Delete", True)], role="app-dialog"):
             if state.call("wardrobe_delete", self.item["uid"]) is not None:
+                if self.vrm:
+                    vt.VT.own.remove(self.vrm["id"])
                 self.raise_event("x-close-alert", value="changed")
 
     @handle("star_button", "click")
