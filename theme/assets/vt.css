@@ -217,7 +217,7 @@
 .ex-canvas { margin: 14px 0 16px; }
 .anvil-role-btn-glass > button { background: rgba(20, 12, 14, .6); color: #fff8ec; border-color: rgba(255, 248, 236, .3); backdrop-filter: blur(4px); }
 .anvil-role-ed-hint { display: block; font-size: .85rem; color: var(--c-muted); min-height: 1.4em; margin-top: 8px; }
-.ed-panel { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: 14px; display: flex; flex-direction: column; max-height: calc(100vh - 150px); min-height: 360px; }
+.ed-panel { background: none; border: 0; border-left: 1px solid var(--c-line); border-radius: 0; display: flex; flex-direction: column; max-height: calc(100vh - 150px); min-height: 360px; }
 .ed-tabs { display: flex; gap: 2px; padding: 6px; border-bottom: 1px solid var(--c-line); overflow-x: auto; scrollbar-width: none; flex: none; }
 .anvil-role-tab > button { font: 600 .88rem/1 var(--font-body); border: 0; background: none; color: var(--c-muted); padding: 9px 11px; border-radius: 8px; margin: 0; cursor: pointer; white-space: nowrap; }
 .anvil-role-tab > button:hover { background: var(--c-surface-2); color: var(--c-ink); }
@@ -242,10 +242,10 @@
 .vt-tl { width: 100%; }
 .vt-tl canvas { display: block; }
 .anvil-role-beat-list > div { display: grid; gap: 8px; }
-.beat-row { border: 1px solid var(--c-line); border-radius: 12px; padding: 8px 10px; background: var(--c-surface); }
-.beat-row.recorded { border-color: color-mix(in srgb, var(--c-good) 55%, var(--c-line)); }
-.beat-row.action { background: var(--c-surface-2); }
-.beat-row.picked { border-color: var(--c-gold); box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-gold) 40%, transparent); }
+.beat-row { border-top: 1px solid var(--c-line); padding: 14px 2px 10px; }
+.beat-row.recorded .anvil-role-beat-meta { color: var(--c-good); font-weight: 600; }
+.beat-row.action .anvil-role-beat-text textarea { font-style: italic; }
+.beat-row.picked { border-top: 2px solid var(--c-gold); background: color-mix(in srgb, var(--c-gold) 9%, transparent); }
 .beat-top { display: flex; align-items: center; gap: 6px; }
 .beat-n { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; flex: none; color: #1b1416; font: 400 1rem/1 var(--font-display); }
 .anvil-role-beat-who select, .anvil-role-beat-emo select, .anvil-role-beat-gap select { min-height: 32px !important; padding: 3px 8px !important; font-size: .82rem !important; border-radius: 7px !important; }
@@ -253,10 +253,13 @@
 .anvil-role-beat-emo { min-width: 0; max-width: 140px; }
 .anvil-role-beat-meta { font-size: .74rem; color: var(--c-muted); white-space: nowrap; }
 .anvil-role-beat-text textarea, textarea.anvil-role-beat-text { min-height: 54px !important; margin-top: 6px !important; font-size: .95rem !important; padding: 7px 9px !important; }
-.beat-tools { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
-.anvil-role-beat-gap { max-width: 150px; }
+.beat-tools { display: flex; align-items: center; gap: 2px; margin-top: 6px; }
+@media (max-width: 520px) { .beat-tools { flex-wrap: wrap; } }
+.beat-tools .anvil-role-btn-sm > button, .beat-tools button.anvil-role-btn-sm { white-space: nowrap !important; padding-left: 7px !important; padding-right: 7px !important; }
+.beat-tools .anvil-role-btn-sm { flex: none; }
+.anvil-role-beat-gap { flex: 0 1 132px; max-width: 132px; min-width: 0; }
 .anvil-role-cast-list > div, .anvil-role-take-list > div, .anvil-role-shot-list > div { display: grid; gap: 8px; }
-.cast-row { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--c-line); border-radius: 12px; padding: 10px; }
+.cast-row { display: flex; gap: 14px; align-items: flex-start; border-top: 1px solid var(--c-line); padding: 16px 2px 12px; }
 .cast-row-pic { width: 62px; height: 62px; border-radius: 50%; overflow: hidden; border: 3px solid; flex: none; background: #1d1417; }
 .cast-row-pic img { width: 100%; height: 100%; object-fit: cover; }
 .cast-row-main { flex: 1; min-width: 0; }
@@ -719,3 +722,16 @@
 .anvil-role-own-licence { display: block; font-weight: 600; }
 .share-embed { border-top: 1px solid var(--c-line); padding-top: 14px; }
 .share-embed p { margin: 4px 0 0; }
+
+/* ---------- the editor: who is next, and open rows */
+.ed-next { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 2px 2px 14px; }
+.ed-next .anvil-role-ed-stats { margin: 0; color: var(--c-muted); }
+.anvil-role-beat-list > div { gap: 0; }
+.anvil-role-beat-text textarea { font-size: 1.05rem !important; }
+.st-next { background: #13301f; border-bottom-color: #2f8f5a; }
+.st-next .ic { color: #7fe0a8; }
+/* posters: the one-sheet is the thing, no box around it */
+.prod-card { background: none; border: 0; border-radius: 0; overflow: visible; }
+.prod-card .poster { border-radius: 10px; }
+.prod-card:hover { box-shadow: none; }
+.prod-meta { padding: 12px 2px 6px; }

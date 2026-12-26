@@ -7,6 +7,7 @@ voice file in theme/assets (made by tools/make_demo_voices.py) and the body acts
 """
 import datetime as dt
 
+import anvil.tables as tables
 from anvil.tables import app_tables
 
 from . import common as C
@@ -27,10 +28,21 @@ def state():
     return C.get_setting("demo", "never")  # "never" | "loaded" | "removed"
 
 
+def _stale():
+    s = state()
+    return s == "never" or (s == "loaded" and C.get_setting("demo_set", 0) != DEMO_SET)
+
+
 def ensure_loaded():
     """Call from the main public callables: loads the demo once (and refreshes it when DEMO_SET changes)."""
-    s = state()
-    if s == "never" or (s == "loaded" and C.get_setting("demo_set", 0) != DEMO_SET):
+    if _stale():
+        _load_once()
+
+
+@tables.in_transaction
+def _load_once():
+    """Two first visitors at the same moment must not both load (one would delete the rows the other is reading)."""
+    if _stale():
         load()
 
 

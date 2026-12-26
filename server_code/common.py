@@ -12,6 +12,7 @@ import re
 
 import anvil.server
 import anvil.users
+import anvil.tables as tables
 from anvil.tables import app_tables
 
 
@@ -75,7 +76,10 @@ def require_admin():
 def name_of(user):
     if user is None:
         return "Someone"
-    return user["display_name"] or (user["email"] or "Someone").split("@")[0].capitalize()
+    try:
+        return user["display_name"] or (user["email"] or "Someone").split("@")[0].capitalize()
+    except tables.RowDeleted:  # the account is gone but its picture is still here: the list must not break for everyone
+        return "Someone"
 
 
 def row_by_id(table, row_id):

@@ -22,7 +22,7 @@ FEEL_KEYS = "ZXCVBN"
 
 
 class Stage(StageTemplate):
-    """#stage/<production id>[/<actor id>]: the performance stage (full screen). Records one role at a time: in VR,
+    """#stage/<production id>[/<actor id>[/<beat id>]] (a beat = just that line): the performance stage (full screen). Records one role at a time: in VR,
     in passthrough, or as a desk puppet. The owner (signed in) or a headset paired at the stage door (#door) may use it.
     Kept passes are uploaded at once (stage_save_pass); every 2 s it asks the server for the director's call and note,
     and for a live-view request from the director's computer (answered with VT.liveAnswer, vt-live.js)."""
@@ -31,6 +31,8 @@ class Stage(StageTemplate):
         super().__init__(**properties)
         self.pid = args[0] if args else ""
         self.want_actor = args[1] if len(args) > 1 else None
+        self.want_beat = args[2] if len(args) > 2 else None
+        self.next = {}
         self.pending = vt.NULL
         self.rtc_id = None
         self.call_id = None
@@ -68,7 +70,7 @@ class Stage(StageTemplate):
         self.help_label.text = DESK_HELP
         self.vr_button.visible = self.ar_button.visible = False
         self.save_again_button.visible = False
-        self.call_box.visible = False
+        self.call_box.visible = self.next_box.visible = False
         self.count_box.visible = False
 
     def _pickers(self):
@@ -80,6 +82,8 @@ class Stage(StageTemplate):
         items = [("%d. %s" % (b["n"], (b["name"] + ": " + b["text"])[:34]), b["id"]) for b in beats]
         self.from_dd.items = [("The start", "")] + items
         self.to_dd.items = [("The end", "")] + items
+        if self.want_beat in [b["id"] for b in beats]:
+            self.from_dd.selected_value = self.to_dd.selected_value = self.want_beat
 
     @handle("", "show")
     def form_show(self, **event_args):
@@ -88,6 +92,8 @@ class Stage(StageTemplate):
         self.loaded = True
         self.pf = self.perform_view.load(self.doc, self.takes, self.role_dd.selected_value)
         anvil.js.window.VT_PERFORM = self.pf  # for the UI tests
+        if self.want_beat:
+            self._range()
         self._supports(self.pf.supports())  # Anvil waits for the JS promise
         self.poll_timer.interval = 2
         self.poll_timer_tick()
@@ -121,6 +127,8 @@ class Stage(StageTemplate):
         self.cut_button.visible = st in ("rec", "countdown")
         for b in (self.keep_button, self.retake_button, self.discard_button):
             b.visible = st == "review"
+        if st in ("countdown", "rec"):
+            self.next_box.visible = False
         for c in (self.role_dd, self.from_dd, self.to_dd, self.others_check):
             c.enabled = st == "ready"
         self.mode = info.get("mode") or "flat"
@@ -202,7 +210,39 @@ class Stage(StageTemplate):
         face = "Your face is in it too." if p.face else "Act the face later with your webcam: editor, Takes, Face."
         state.toast("Printed! %s and %s in the cut. %s" % (state.plural(lines, "line"), state.plural(len(r["take"]["clips"]) - lines, "reaction"), face), "ok")
         self.state_label.text = "Saved. Ready for the next take."
+        role = self.role_dd.selected_value
+        self.want_actor = role  # stay on this role; the strip offers the next one
+        self.want_beat = None
         self._pickers()
+        self._range()
+        self._offer_next(role)
+
+    def _offer_next(self, role):
+        """One actor, every role: after a take, name who still has lines to act, or say the film is ready to watch."""
+        self.next = vt.next_role(self.doc, role) or {}
+        if self.next:
+            left = self.next["lines"] - self.next["recorded"]
+            again = self.next["id"] == role
+            self.next_label.text = "%s still has %s to act." % (self.next["name"].title(), state.plural(left, "line"))
+            self.next_button.text = "Carry on as %s" % self.next["name"].title() if again else "Now play %s" % self.next["name"].title()
+        else:
+            self.next_label.text = "Every line is acted."
+            self.next_button.text = "Watch the film"
+        self.next_box.visible = bool(state.me()) or bool(self.next)
+
+    @handle("next_button", "click")
+    def next_button_click(self, **event_args):
+        self.next_box.visible = False
+        if not self.next:
+            router.go("edit", self.pid)
+            return
+        self.role_dd.selected_value = who = self.next["id"]
+        if self.from_dd.selected_value or self.to_dd.selected_value:
+            # acting line by line: move on to this role's first line without a take (a whole-film range stays as it is)
+            todo = [b["id"] for b in vt.beats(self.doc, self.takes) if b["who"] == who and not b["recorded"]]
+            if todo:
+                self.from_dd.selected_value = self.to_dd.selected_value = todo[0]
+        self._range()
 
     @handle("save_again_button", "click")
     def save_again_button_click(self, **event_args):

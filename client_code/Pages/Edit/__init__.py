@@ -162,6 +162,10 @@ class Edit(EditTemplate):
     def _stats(self):
         s = vt.stats(self.doc, self.takes)
         self.script_stats.text = "%s · %d of %s recorded · runs %s" % (state.plural(s["beats"], "beat"), s["recorded"], state.plural(s["lines"], "line"), s["time"])
+        c = vt.next_role(self.doc)
+        self.next_button.visible = bool(c) and self.can_edit
+        if c:
+            self.next_button.text = "Act %s, %s to go" % (c["name"].title(), state.plural(c["lines"] - c["recorded"], "line"))
 
     def _refresh_all(self):
         cast = vt.cast_rows(self.doc)
@@ -253,10 +257,20 @@ class Edit(EditTemplate):
                     d.deleteBeat(beat_id)
             elif op == "booth":
                 self._booth(beat_id)
+            elif op == "act":
+                who = [r["who"] for r in vt.beats(d, self.takes) if r["id"] == beat_id]
+                if who and who[0]:
+                    router.go("stage", self.pid, who[0], beat_id)
         finally:
             self._quiet = False
         if op == "text":
             self._stats()
+
+    @handle("next_button", "click")
+    def next_button_click(self, **event_args):
+        c = vt.next_role(self.doc)
+        if c:
+            router.go("stage", self.pid, c["id"])
 
     @handle("add_line_button", "click")
     def add_line_button_click(self, **event_args):

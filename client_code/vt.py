@@ -193,6 +193,13 @@ def cast_rows(d):
     return rows(VT.ed.cast(d))
 
 
+def next_role(d, after=None):
+    """The role with the most lines still to act (not `after`, unless nobody else is left), or None when all are recorded."""
+    todo = [c for c in cast_rows(d) if c["recorded"] < c["lines"]]
+    rest = [c for c in todo if c["id"] != after] or todo
+    return max(rest, key=lambda c: c["lines"] - c["recorded"]) if rest else None
+
+
 def take_rows(d, tk):
     return rows(VT.ed.takes(d, tk))
 

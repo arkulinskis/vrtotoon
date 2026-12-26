@@ -122,7 +122,8 @@ characters a frame, 30 frames a second) at /_/api/m/<key>-f.
 
 **Screen test (`#try`, no account):** a visitor picks one of three tiny scenes, plays both parts with the mouse or the webcam,
 watches the cut and downloads the video. It stays on their device (IndexedDB, 7 days) until they press Keep, which makes a normal
-picture out of it. **Live stage (`#live`, free):** one toon that copies the webcam (head, hands, face), microphone or mouse, on a
+picture out of it. **Acting line by line:** every script line has "Act it" (`#stage/<picture>/<actor>/<beat>`), and after each
+take the stage offers the role that still has lines ("Now play Max") until the film is ready to watch. **Live stage (`#live`, free):** one toon that copies the webcam (head, hands, face), microphone or mouse, on a
 flat colour or a set, with a clean view for OBS. Nothing is recorded or sent.
 
 **Desk and webcam acting:** both hands (R), six feelings (Z X C V B N), hand shapes (1 to 8); hands follow the forearm in every pose.

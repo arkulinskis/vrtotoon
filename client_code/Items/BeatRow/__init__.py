@@ -29,8 +29,9 @@ class BeatRow(BeatRowTemplate):
         self.row.classes["action"] = it["kind"] == "action"
         self.row.classes["picked"] = bool(it.get("picked"))
         self.num_box.style["background"] = it["col"]
+        self.act_button.visible = it["kind"] == "line" and bool(it.get("can_edit"))
         self.booth_button.visible = it["kind"] == "line" and bool(it.get("can_edit"))
-        self.booth_button.text = "Re-record" if it["recorded"] else "Record line"
+        self.booth_button.text = "New voice" if it["recorded"] else "Record line"
 
     def _send(self, op, value=None):
         self.parent.raise_event("x-beat", op=op, beat_id=self.item["id"], value=value)
@@ -55,6 +56,10 @@ class BeatRow(BeatRowTemplate):
     @handle("text_box", "focus")
     def text_box_focus(self, **event_args):
         self._send("focus")
+
+    @handle("act_button", "click")
+    def act_button_click(self, **event_args):
+        self._send("act")
 
     @handle("booth_button", "click")
     def booth_button_click(self, **event_args):

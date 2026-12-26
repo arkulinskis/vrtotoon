@@ -58,7 +58,10 @@
               <anvil-component type="Button" name="tab_look" prop:text="Look" prop:role='["tab"]'></anvil-component>
             </nav>
             <div class="ed-part" anvil:name="part_script">
-              <anvil-component type="Label" name="script_stats" prop:role='["fine-print", "ed-stats"]'></anvil-component>
+              <div class="ed-next">
+                <anvil-component type="Label" name="script_stats" prop:role='["ed-stats"]'></anvil-component>
+                <anvil-component type="Button" name="next_button" prop:role='["btn", "btn-sm", "btn-primary", "ic-clapper"]' prop:visible="false" prop:tooltip="Opens the stage for the role with the most lines still to act"></anvil-component>
+              </div>
               <anvil-component type="RepeatingPanel" name="beat_panel" prop:item_template="VRtoToon.Items.BeatRow" prop:role='["beat-list"]'></anvil-component>
               <div class="ui-row ed-part-tools">
                 <anvil-component type="Button" name="add_line_button" prop:text="Add a line" prop:role='["btn", "btn-sm", "ic-plus"]'></anvil-component>
