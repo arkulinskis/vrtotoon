@@ -11,18 +11,21 @@ class FilmPlayer(FilmPlayerTemplate):
     def __init__(self, **properties):
         self._production, self._mode, self._autoplay, self._muted, self._controls, self._subs = None, "film", False, False, True, True
         self._stage, self._ctl, self._ready = None, None, False
+        self._js = None
         super().__init__(**properties)
         self._ready = True
 
     def _mount(self):
-        if not self._ready or not self._production or self._stage is not None:
+        if not self._ready or not (self._production or self._js) or self._stage is not None:
             return
-        p = self._production
+        if self._js:
+            doc, takes = self._js
+        else:
+            p = self._production or {}
+            doc, takes = vt.doc(p.get("data")), vt.takes(p.get("takes") or [])
         if self._mode != "hero":  # the box takes the film's shape (the hero fills its screen)
-            a = vt.aspect(vt.doc_aspect(p.get("data")))
+            a = vt.aspect(str(doc.d.look.aspect or "16:9"))
             self.dom_nodes["box"].style.setProperty("--ar", str(a["r"]))
-        doc = vt.doc(p.get("data"))
-        takes = vt.takes(p.get("takes") or [])
         opts = {"mode": self._mode, "doc": doc, "takes": takes, "autoplay": self._autoplay, "loop": self._mode == "hero",
                 "muted": self._muted, "subs": self._subs and self._mode != "hero", "interactive": False,
                 "titles": False if self._mode == "hero" else None, "shift": 0.2 if self._mode == "hero" else 0,
@@ -38,6 +41,16 @@ class FilmPlayer(FilmPlayerTemplate):
         if self._stage is not None:
             self._stage.destroy()
             self._stage = None
+
+    def load(self, doc, takes):
+        """Play a film that lives in this browser only (JS doc + takes: the screen test)."""
+        self.clear()
+        self._js = (doc, takes)
+        self._mount()
+
+    def clear(self):
+        self._unmount()
+        self._js = None
 
     @property
     def stage(self):

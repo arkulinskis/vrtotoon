@@ -1,0 +1,43 @@
+<anvil-form layout="VRtoToon.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="page-live" anvil:name="page">
+      <div class="live-stage"><anvil-component type="VRtoToon.Components.ToonStage" name="toon" prop:keys="true"></anvil-component></div>
+      <button type="button" class="live-back" anvil:on-dom:click="self.clean_click">Show the controls</button>
+      <aside class="live-panel">
+        <div class="live-head">
+          <a class="st-back" href="#home" aria-label="Back"><i class="ic ic-back"></i></a>
+          <h1>Live stage</h1>
+        </div>
+        <p class="live-lead">Be a toon in your stream or video call. Pick a colour behind you, then key it out in OBS. Nothing here is recorded or sent.</p>
+        <div class="ui-row">
+          <anvil-component type="Button" name="cam_button" prop:text="Webcam on" prop:role='["btn", "btn-primary", "ic-camera"]'></anvil-component>
+          <anvil-component type="Button" name="mic_button" prop:text="Microphone on" prop:role='["btn", "ic-mic"]'></anvil-component>
+          <anvil-component type="Button" name="recenter_button" prop:text="Centre me" prop:role='["btn", "btn-ghost", "ic-refresh"]' prop:visible="false"></anvil-component>
+        </div>
+        <anvil-component type="Label" name="note" prop:role='["st-help"]'></anvil-component>
+        <div class="live-fields">
+          <label><span>Character</span><anvil-component type="DropDown" name="char_dd"></anvil-component></label>
+          <label><span>Behind you</span><anvil-component type="DropDown" name="bg_dd"></anvil-component></label>
+          <label><span>Framing</span><anvil-component type="DropDown" name="frame_dd"></anvil-component></label>
+        </div>
+        <b class="live-b">Feeling</b>
+        <anvil-component type="RepeatingPanel" name="feel_panel" prop:item_template="VRtoToon.Items.Chip" prop:role='["chip-row", "chip-wrap", "chip-small", "chip-dark"]'></anvil-component>
+        <b class="live-b">Gestures</b>
+        <anvil-component type="RepeatingPanel" name="gest_panel" prop:item_template="VRtoToon.Items.Chip" prop:role='["chip-row", "chip-wrap", "chip-small", "chip-dark"]'></anvil-component>
+        <anvil-component type="CheckBox" name="both_check" prop:text="Both hands follow the mouse (R)"></anvil-component>
+        <div class="live-go">
+          <anvil-component type="Button" name="clean_button" prop:text="Hide the controls" prop:role='["btn", "btn-gold", "ic-eye"]'></anvil-component>
+          <a class="ui-btn" anvil:name="window_link" href="#live" anvil:on-dom:click="self.window_click"><i class="ic ic-film"></i>Its own window</a>
+        </div>
+        <details class="live-how"><summary>How to use it in OBS</summary>
+          <ol>
+            <li>Press Its own window, set it up there, then press Hide the controls.</li>
+            <li>In OBS add a Window Capture and pick that window. Crop the browser bar.</li>
+            <li>Right-click the source, Filters, add a Chroma Key and pick the same colour.</li>
+          </ol>
+          <p>Keep the window open and not minimised: browsers stop drawing hidden windows. Click the picture or press Escape to get the controls back.</p>
+        </details>
+      </aside>
+    </div>
+  </anvil-block>
+</anvil-form>

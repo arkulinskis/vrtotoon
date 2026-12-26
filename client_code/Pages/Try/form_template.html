@@ -1,0 +1,57 @@
+<anvil-form layout="VRtoToon.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="page-try">
+      <div class="ui-wrap try-pick" anvil:name="pick_box">
+        <h1>Your screen test</h1>
+        <p class="try-lead">Pick a scene. You play both parts, one after the other, with your mouse or your webcam. Three lines, about two minutes, no account.</p>
+        <div class="try-scenes" anvil:dom-node="scenes"></div>
+        <div class="try-again" anvil:name="kept_box">
+          <anvil-component type="Label" name="kept_label"></anvil-component>
+          <anvil-component type="Button" name="resume_button" prop:text="Watch it" prop:role='["btn", "btn-sm", "ic-play"]'></anvil-component>
+        </div>
+      </div>
+
+      <div class="try-shoot" anvil:name="shoot_box">
+        <div class="try-stage">
+          <anvil-component type="VRtoToon.Components.PerformView" name="perform_view"></anvil-component>
+          <div class="st-count" anvil:name="count_box"><anvil-component type="Label" name="count_label" prop:role='["st-count-n"]'></anvil-component></div>
+        </div>
+        <div class="try-panel">
+          <div class="try-panel-head">
+            <div class="try-slate"><anvil-component type="Label" name="take_label" prop:role='["try-take"]'></anvil-component><anvil-component type="Label" name="role_label" prop:role='["try-role"]'></anvil-component></div>
+            <anvil-component type="Label" name="state_label" prop:role='["try-state"]'></anvil-component>
+          </div>
+          <div class="ui-row try-run">
+            <anvil-component type="Button" name="action_button" prop:text="Action!" prop:role='["btn", "btn-lg", "btn-primary", "ic-clapper"]'></anvil-component>
+            <anvil-component type="Button" name="keep_button" prop:text="Print it" prop:role='["btn", "btn-lg", "btn-primary", "ic-check"]'></anvil-component>
+            <anvil-component type="Button" name="retake_button" prop:text="Go again" prop:role='["btn", "btn-lg", "ic-refresh"]'></anvil-component>
+            <anvil-component type="Button" name="cam_button" prop:text="Use my webcam" prop:role='["btn", "btn-lg", "ic-camera"]'></anvil-component>
+            <anvil-component type="Button" name="recenter_button" prop:text="Centre me" prop:role='["btn", "btn-lg", "btn-ghost", "ic-refresh"]' prop:visible="false"></anvil-component>
+          </div>
+          <div class="try-feel" anvil:name="feel_box">
+            <anvil-component type="RepeatingPanel" name="feel_panel" prop:item_template="VRtoToon.Items.Chip" prop:role='["chip-row", "chip-small", "chip-dark"]'></anvil-component>
+          </div>
+          <anvil-component type="Label" name="help_label" prop:role='["st-help"]'></anvil-component>
+          <a class="try-quit" href="#try" anvil:on-dom:click="self.quit_click">Pick another scene</a>
+        </div>
+      </div>
+
+      <div class="try-watch" anvil:name="watch_box">
+        <div class="try-screen"><anvil-component type="VRtoToon.Components.FilmPlayer" name="player" prop:mode="film"></anvil-component></div>
+        <div class="ui-wrap try-after">
+          <div>
+            <anvil-component type="Label" name="watch_title" prop:role='["page-title"]'></anvil-component>
+            <p>Two roles, one actor. Keep it and it opens in the studio, where you can add lines, change the shots, the set and the music, and premiere it.</p>
+          </div>
+          <div class="ui-row">
+            <anvil-component type="Button" name="save_button" prop:text="Keep this picture" prop:role='["btn", "btn-lg", "btn-primary", "ic-check"]'></anvil-component>
+            <anvil-component type="Button" name="video_button" prop:text="Download the video" prop:role='["btn", "btn-lg", "ic-download"]'></anvil-component>
+            <anvil-component type="Button" name="again_button" prop:text="Shoot it again" prop:role='["btn", "btn-lg", "btn-ghost", "ic-refresh"]'></anvil-component>
+          </div>
+          <div class="ex-progress" anvil:name="progress"><div class="ex-bar" anvil:dom-node="bar"></div></div>
+          <anvil-component type="Label" name="watch_note" prop:role='["fine-print"]'></anvil-component>
+        </div>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

@@ -3,7 +3,6 @@
     <div class="ui-wrap page-lot">
       <div class="lot-head">
         <div>
-          <div class="eyebrow">The Lot</div>
           <anvil-component type="Label" name="hello" prop:role='["page-title"]' prop:text="Welcome back"></anvil-component>
           <anvil-component type="Label" name="count" prop:role='["fine-print"]'></anvil-component>
         </div>
@@ -12,39 +11,26 @@
         </div>
       </div>
 
+      <div class="lot-waiting" anvil:name="try_box">
+        <anvil-component type="Label" name="try_label"></anvil-component>
+        <a class="ui-btn sm primary" href="#try/keep">Keep it</a>
+        <a class="ui-btn sm" href="#try">Watch it</a>
+      </div>
       <anvil-component type="RepeatingPanel" name="prod_panel" prop:item_template="VRtoToon.Items.ProductionCard" prop:role='["poster-grid"]'></anvil-component>
       <div class="lot-empty" anvil:name="empty">
         <div class="lot-empty-copy">
           <h2>Your first picture starts here</h2>
-          <p class="muted">Start from a template (a meet-cute, a showdown, a mystery...) or open one of the demo pictures below in the studio and take it apart.</p>
-          <anvil-component type="Button" name="empty_button" prop:text="Start a picture" prop:role='["btn", "btn-primary", "ic-clapper"]'></anvil-component>
+          <p>Play both parts of a three-line scene in about two minutes, or start an empty picture from a template.</p>
+          <a class="ui-btn primary" href="#try"><i class="ic ic-clapper"></i>Shoot a screen test</a>
+          <anvil-component type="Button" name="empty_button" prop:text="Start from a template" prop:role='["btn"]'></anvil-component>
         </div>
       </div>
 
-      <div class="lot-tiles">
-        <div class="ui-card lot-tile lot-headset">
-          <i class="ic ic-vr"></i>
-          <div>
-            <h3>Recording in a headset?</h3>
-            <p class="muted">On the headset, open this site and press <b>Headset</b> (or go to the stage door). In the editor on your computer press <b>Headset</b> for a 4-letter code. Type it, and the headset is your stage.</p>
-            <a class="ui-btn sm" href="#door"><i class="ic ic-keyboard"></i>Open the stage door here</a>
-          </div>
-        </div>
-        <div class="ui-card lot-tile">
-          <i class="ic ic-users"></i>
-          <div>
-            <h3>Casting &amp; wardrobe</h3>
-            <anvil-component type="Label" name="wardrobe_line" prop:role='["fine-print"]'></anvil-component>
-            <a class="ui-btn sm" href="#casting"><i class="ic ic-users"></i>Go to casting</a>
-          </div>
-        </div>
-        <div class="ui-card lot-tile">
-          <i class="ic ic-mic"></i>
-          <div>
-            <h3>No headset today</h3>
-            <p class="muted">Open the stage and perform as a desk puppet (mouse = your hand, A/D/W/S = your head), or record lines one by one in the editor's voice booth.</p>
-          </div>
-        </div>
+      <div class="lot-ways">
+        <a class="lot-way" href="#try"><i class="ic ic-clapper"></i><span><b>Shoot a screen test</b><span>Three lines, both parts played by you. The quickest way to a finished scene.</span></span></a>
+        <a class="lot-way" href="#live"><i class="ic ic-camera"></i><span><b>Go live as a toon</b><span>Webcam, face and voice on a green screen, for OBS and video calls.</span></span></a>
+        <a class="lot-way" href="#casting/wardrobe"><i class="ic ic-users"></i><span><b>Dress the cast</b><anvil-component type="Label" name="wardrobe_line"></anvil-component></span></a>
+        <a class="lot-way" href="#door"><i class="ic ic-vr"></i><span><b>Act in a headset</b><span>Press Headset in the editor for a 4-letter code, then type it at the stage door on the headset.</span></span></a>
       </div>
 
       <div class="lot-section" anvil:name="demo_box">

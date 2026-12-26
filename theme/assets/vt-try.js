@@ -18,7 +18,7 @@
   function LiveStage(el, o) {
     var self = this; o = o || {};
     this.el = el; this.o = o; this.P = VT.newPuppet(); this.level = 0; this.touched = false; this.view = o.frame || 'full'; this.t0 = performance.now();
-    this.doc = new VT.Doc({ title: '', set: o.set || 'soundstage', lead: 1, look: { grade: o.grade || 'clean', aspect: '16:9', subs: false, titles: false, fades: false }, cast: [{ id: 'a_live', char: 'max', name: 'LIVE', mark: [0, 0.4, 0] }] });
+    this.doc = new VT.Doc({ title: '', set: o.set || 'soundstage', lead: 1, look: { grade: o.grade || 'daylight', aspect: '16:9', subs: false, titles: false, fades: false }, cast: [{ id: 'a_live', char: 'max', name: 'LIVE', mark: [0, 0.4, 0] }] });
     this._put(o.char || 'max');
     this.stage = new VT.Stage(el, { mode: 'hero', doc: this.doc, takes: new VT.Takes(), interactive: false, muted: true, fades: false, titles: false, subs: false, shift: o.shift || 0, maxDpr: 1.75 });
     if (this.stage.dead) { this.dead = true; return; }
@@ -147,18 +147,20 @@
     if (this.stage) this.stage.destroy();
   };
 
+  VT.touchOnly = function () { return matchMedia('(hover: none)').matches; };
+
   /* ------------------------------------------------------------------ the screen tests */
   VT.TESTS = [
-    { id: 'pie', title: 'The Last Slice', blurb: 'A polite fight over pie', set: 'diner', grade: 'pastel', music: 'romance', cast: ['rosie', 'max'],
+    { id: 'pie', title: 'The Last Slice', blurb: 'A polite fight over pie', set: 'diner', tone: 'pastel', music: 'romance', cast: ['rosie', 'max'],
       script: 'ROSIE: (happy) Is that the last slice of pie?\nMAX: (smug) It was.\nROSIE: (angry) You are dead to me.' },
-    { id: 'alien', title: 'First Contact', blurb: 'Two worlds meet. One is lost', set: 'space', grade: 'neon', music: 'space', cast: ['zorp', 'nova'],
+    { id: 'alien', title: 'First Contact', blurb: 'Two worlds meet. One is lost', set: 'space', tone: 'neon', music: 'space', cast: ['zorp', 'nova'],
       script: 'ZORP: (angry) Take me to your leader!\nNOVA: (thinking) She is on her lunch break.\nZORP: (shy) I will wait. Do you have snacks?' },
-    { id: 'ghost', title: 'Boo', blurb: 'The haunting goes badly', set: 'haunted', grade: 'moonlight', music: 'spooky', cast: ['boo', 'biscuit'],
+    { id: 'ghost', title: 'Boo', blurb: 'The haunting goes badly', set: 'haunted', tone: 'moonlight', music: 'spooky', cast: ['boo', 'biscuit'],
       script: 'BOO: (angry) I am the ghost of this house!\nBISCUIT: (love) I am a dog. Want to be friends?\nBOO: (shy) Nobody ever asked me that.' }
   ];
   VT.tryDoc = function (id, swap) {
     var t = VT.TESTS.filter(function (x) { return x.id === id; })[0] || VT.TESTS[0];
-    var doc = new VT.Doc({ title: t.title, set: t.set, look: { grade: t.grade, aspect: '16:9', fps: 24, subs: true }, music: { id: t.music, vol: 0.22 } });
+    var doc = new VT.Doc({ title: t.title, set: t.set, look: { grade: 'daylight', aspect: '16:9', fps: 24, subs: true }, music: { id: t.music, vol: 0.22 } });
     t.cast.forEach(function (c) { doc.addCast(c); });
     doc.applyScript(t.script, 'replace'); VT.autoDirect(doc);
     doc.undoStack = []; doc.redoStack = [];

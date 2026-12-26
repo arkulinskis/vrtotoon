@@ -447,7 +447,10 @@
     { id: 'moonlight', label: 'Moonlight', note: 'Blue night, cool shadows', sat: 0.9, con: 1.06, exp: 1.04, tint: [0.86, 0.96, 1.16], vig: 0.5, grain: 0.04 },
     { id: 'neon', label: 'Neon nights', note: 'Pink and teal, punchy', sat: 1.45, con: 1.15, exp: 1.0, tint: [1.08, 0.92, 1.12], vig: 0.45, grain: 0.03 },
     { id: 'sepia', label: 'Old West sepia', note: 'Dusty, faded, warm', sat: 0.25, con: 1.05, exp: 1.04, tint: [1.18, 1.0, 0.74], vig: 0.55, grain: 0.08 },
-    { id: 'pastel', label: 'Sitcom pastel', note: 'Bright, soft, friendly', sat: 0.95, con: 0.9, exp: 1.1, tint: [1.02, 1.0, 1.04], vig: 0.12, grain: 0 }
+    { id: 'pastel', label: 'Sitcom pastel', note: 'Bright, soft, friendly', sat: 0.95, con: 0.9, exp: 1.1, tint: [1.02, 1.0, 1.04], vig: 0.12, grain: 0 },
+    // srgb: the picture is graded in display colours, so skins and clothes look the same as in casting (the older looks grade
+    // the darker linear picture; films keep the look they were made with)
+    { id: 'daylight', label: 'Bright and true', note: 'The same colours as in casting', sat: 1.04, con: 1.03, exp: 1.0, tint: [1, 1, 1], vig: 0.1, grain: 0, srgb: 1 }
   ];
   VT.GRADE_BY = {};
   VT.GRADES.forEach(function (g) { VT.GRADE_BY[g.id] = g; });

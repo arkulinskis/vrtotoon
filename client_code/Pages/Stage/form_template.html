@@ -38,6 +38,11 @@
           <div class="st-count" anvil:name="count_box"><anvil-component type="Label" name="count_label" prop:role='["st-count-n"]'></anvil-component></div>
         </div>
         <div class="st-bar">
+          <div class="st-act" anvil:name="act_box">
+            <anvil-component type="RepeatingPanel" name="feel_panel" prop:item_template="VRtoToon.Items.Chip" prop:role='["chip-row", "chip-small", "chip-dark"]'></anvil-component>
+            <anvil-component type="CheckBox" name="both_check" prop:text="Both hands (R)"></anvil-component>
+            <anvil-component type="CheckBox" name="face_check" prop:text="Record my face too" prop:checked="true" prop:visible="false"></anvil-component>
+          </div>
           <div class="ui-row st-xr">
             <anvil-component type="Button" name="vr_button" prop:text="Enter VR" prop:role='["btn", "btn-lg", "btn-gold", "ic-vr"]'></anvil-component>
             <anvil-component type="Button" name="ar_button" prop:text="Passthrough" prop:role='["btn", "btn-lg", "ic-eye"]'></anvil-component>

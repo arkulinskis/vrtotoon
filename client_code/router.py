@@ -16,6 +16,8 @@ PAGES = {
     "landing": (None, "Make cartoons in VR"),
     "auth": ("guest", "Sign in"),
     "home": ("user", "The Lot"),
+    "try": (None, "Your screen test"),
+    "live": (None, "Live stage"),
     "casting": (None, "Casting"),
     "wardrobe": ("user", "The wardrobe"),
     "premieres": (None, "Premieres"),
@@ -27,8 +29,8 @@ PAGES = {
     "admin": ("admin", "Admin"),
 }
 NAV = [("home", "The Lot", "film"), ("casting", "Casting", "users"), ("premieres", "Premieres", "star"), ("door", "Headset", "vr")]
-GUEST_NAV = [("casting", "Casting", "users"), ("premieres", "Premieres", "star")]
-CHROMELESS = {"stage", "door"}  # full-screen pages (the VR stage, the headset keypad)
+GUEST_NAV = [("try", "Screen test", "clapper"), ("casting", "Casting", "users"), ("premieres", "Premieres", "star")]
+CHROMELESS = {"stage", "door", "live"}  # full-screen pages (the VR stage, the headset keypad)
 APP_NAME = "VRtoToon"
 _r: dict = {"after": "", "listening": False}
 
@@ -44,6 +46,12 @@ def _form(name):
     if name == "home":
         from .Pages.Home import Home
         return Home
+    if name == "try":
+        from .Pages.Try import Try
+        return Try
+    if name == "live":
+        from .Pages.Live import Live
+        return Live
     if name == "casting":
         from .Pages.Casting import Casting
         return Casting

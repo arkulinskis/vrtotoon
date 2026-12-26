@@ -4,101 +4,113 @@
       <section class="lp-hero">
         <div class="lp-marquee">
           <div class="lp-bulbs" aria-hidden="true"></div>
-          <div class="lp-screen">
-            <anvil-component type="VRtoToon.Components.FilmPlayer" name="hero_player" prop:mode="hero" prop:autoplay="true" prop:muted="true" prop:controls="false"></anvil-component>
+          <div class="lp-screen" anvil:dom-node="screen">
+            <img class="lp-still" src="_/theme/hero-still.jpg" alt="" width="1280" height="720">
+            <anvil-component type="VRtoToon.Components.ToonStage" name="toon" prop:shift="0.2" prop:set_id="premiere"></anvil-component>
             <div class="lp-screen-shade" aria-hidden="true"></div>
             <div class="lp-hero-copy">
-              <div class="eyebrow">Now showing: a picture by you</div>
               <h1>One actor. <em>Every role.</em></h1>
-              <p class="lp-lead">Put on a VR headset and become a cartoon: your head, your hands and your voice drive a 3D toon. Then play the next character, and the next. Direct it all on your computer and premiere a finished film.</p>
-              <div class="lp-cta" anvil:name="guest_cta">
-                <a class="ui-btn primary lg" href="#auth/signup">Start your picture <i class="ic ic-arrow"></i></a>
-                <a class="ui-btn lg glass" href="#screen/demo-bigbreak"><i class="ic ic-play"></i>Watch with sound</a>
+              <p class="lp-lead">Move your mouse: the toon copies you. That is how you act in VRtoToon, with your mouse, your webcam or a VR headset. Play one character, then the next, and premiere a finished cartoon.</p>
+              <div class="lp-cta">
+                <a class="ui-btn primary lg" href="#try"><i class="ic ic-clapper"></i>Shoot a scene now</a>
+                <a class="ui-btn lg glass" href="#screen/demo-bigbreak"><i class="ic ic-play"></i>Watch a film</a>
               </div>
-              <div class="lp-cta" anvil:name="member_cta">
-                <a class="ui-btn primary lg" href="#home">Back to the Lot <i class="ic ic-arrow"></i></a>
-                <a class="ui-btn lg glass" href="#screen/demo-bigbreak"><i class="ic ic-play"></i>Watch with sound</a>
-              </div>
-              <div class="lp-proof">
-                <span><i class="ic ic-check"></i>Runs in the browser, headset or not</span>
-                <span><i class="ic ic-check"></i>25 characters, 10 sets</span>
-                <span><i class="ic ic-check"></i>Video and Blender export</span>
-              </div>
+              <p class="lp-under" anvil:name="guest_cta">Two minutes, no account, no headset.</p>
+              <p class="lp-under" anvil:name="member_cta"><a href="#home">Back to your pictures on the Lot</a></p>
+            </div>
+            <div class="lp-try">
+              <div class="lp-toons" role="group" aria-label="Pick a toon" anvil:dom-node="toons"></div>
+              <anvil-component type="RepeatingPanel" name="feel_panel" prop:item_template="VRtoToon.Items.Chip" prop:role='["chip-row", "chip-small", "chip-dark"]'></anvil-component>
             </div>
           </div>
-          <div class="lp-sign" aria-hidden="true"><span>The Big Break</span><small>A demo picture, made entirely in VRtoToon</small></div>
+          <div class="lp-sign"><span>Try-out</span><small anvil:dom-node="sign">A live try-out. Nothing is recorded.</small></div>
+        </div>
+      </section>
+
+      <section class="lp-section lp-tests">
+        <div class="ui-wrap">
+          <div class="lp-head"><h2>Your first scene is three lines long</h2>
+            <p>Pick one and play both parts. The camera work, the set and the music are already done.</p></div>
+          <div class="try-scenes">
+            <a class="try-scene grade-pastel" href="#try/pie"><span class="try-face"><anvil-component type="VRtoToon.Components.Portrait" name="t1a" prop:char="rosie" prop:emo="happy" prop:size="300"></anvil-component></span><span class="try-face"><anvil-component type="VRtoToon.Components.Portrait" name="t1b" prop:char="max" prop:emo="smug" prop:size="300"></anvil-component></span><span class="try-words"><b>The Last Slice</b><span>A polite fight over pie.</span></span></a>
+            <a class="try-scene grade-neon" href="#try/alien"><span class="try-face"><anvil-component type="VRtoToon.Components.Portrait" name="t2a" prop:char="zorp" prop:emo="angry" prop:size="300"></anvil-component></span><span class="try-face"><anvil-component type="VRtoToon.Components.Portrait" name="t2b" prop:char="nova" prop:emo="thinking" prop:size="300"></anvil-component></span><span class="try-words"><b>First Contact</b><span>Two worlds meet. One is lost.</span></span></a>
+            <a class="try-scene grade-moonlight" href="#try/ghost"><span class="try-face"><anvil-component type="VRtoToon.Components.Portrait" name="t3a" prop:char="boo" prop:emo="shy" prop:size="300"></anvil-component></span><span class="try-face"><anvil-component type="VRtoToon.Components.Portrait" name="t3b" prop:char="biscuit" prop:emo="laugh" prop:size="300"></anvil-component></span><span class="try-words"><b>Boo</b><span>The haunting goes badly.</span></span></a>
+          </div>
         </div>
       </section>
 
       <section class="lp-section lp-relay" id="relay">
         <div class="ui-wrap">
-          <div class="lp-head"><div class="eyebrow">The hard part, solved</div><h2>Play every character <em>yourself</em></h2>
-            <p>Most motion-capture tools assume one actor per character. VRtoToon is built for the one-person studio: you record role after role, and the film keeps everyone in time.</p></div>
+          <div class="lp-head"><h2>Play every character <em>yourself</em></h2>
+            <p>Most motion-capture tools expect one actor per character. Here you record role after role, and the film keeps everyone in time.</p></div>
           <div class="relay">
-            <div class="relay-step"><div class="relay-n">Take 1</div><anvil-component type="VRtoToon.Components.Portrait" name="relay1" prop:char="max" prop:emo="happy" prop:size="200"></anvil-component>
-              <h3>You are Max</h3><p>The teleprompter shows your lines. The other parts read along on it, timed like real dialogue, so you can react.</p></div>
-            <div class="relay-arrow" aria-hidden="true"></div>
-            <div class="relay-step"><div class="relay-n">Take 2</div><anvil-component type="VRtoToon.Components.Portrait" name="relay2" prop:char="rosie" prop:emo="smug" prop:size="200"></anvil-component>
-              <h3>Now you are Rosie</h3><p>Max is already there, acting and talking. You answer him, line for line. The teleprompter moves on when you stop talking.</p></div>
-            <div class="relay-arrow" aria-hidden="true"></div>
-            <div class="relay-step"><div class="relay-n">Take 3</div><anvil-component type="VRtoToon.Components.Portrait" name="relay3" prop:char="biscuit" prop:emo="laugh" prop:size="200"></anvil-component>
-              <h3>Even the dog</h3><p>Retake one line and everything after it slides to make room, like a film editor would. Nobody falls out of sync.</p></div>
+            <div class="relay-step"><div class="relay-pic"><anvil-component type="VRtoToon.Components.Portrait" name="relay1" prop:char="max" prop:emo="happy" prop:size="360"></anvil-component></div>
+              <h3>First you are Max</h3><p>The teleprompter shows your lines. The other parts read along on it, timed like real dialogue, so you can react.</p></div>
+            <div class="relay-step"><div class="relay-pic"><anvil-component type="VRtoToon.Components.Portrait" name="relay2" prop:char="rosie" prop:emo="smug" prop:size="360"></anvil-component></div>
+              <h3>Then you are Rosie</h3><p>Max is already there, acting and talking. You answer him, line for line. The prompter moves on when you stop talking.</p></div>
+            <div class="relay-step"><div class="relay-pic"><anvil-component type="VRtoToon.Components.Portrait" name="relay3" prop:char="biscuit" prop:emo="laugh" prop:size="360"></anvil-component></div>
+              <h3>Then even the dog</h3><p>Retake one line and everything after it slides to make room. Nobody falls out of sync.</p></div>
           </div>
         </div>
       </section>
 
       <section class="lp-section" id="how">
-        <div class="ui-wrap">
-          <div class="lp-head"><div class="eyebrow">From script to screen</div><h2>How a picture gets made</h2></div>
-          <div class="lp-steps">
-            <div class="lp-step"><i class="ic ic-users"></i><h3>Cast it</h3><p>Pick from 25 toon actors (heroes, sidekicks, villains, critters) or dress your own variant in the wardrobe. Paste a script: names become your cast.</p></div>
-            <div class="lp-step"><i class="ic ic-vr"></i><h3>Perform in VR</h3><p>Your head and hands become the character's, your voice moves its mouth. Teleprompter ahead, the director's monitor beside you. Passthrough works too.</p></div>
-            <div class="lp-step"><i class="ic ic-clapper"></i><h3>Direct on your computer</h3><p>Drag characters to make them walk, tap emotions and gestures onto the timeline, let the auto-director cut close-ups, two-shots and reactions.</p></div>
-            <div class="lp-step"><i class="ic ic-ticket"></i><h3>Premiere it</h3><p>Pick a film look, share a screening link, export a video, or take the whole scene to Blender for the final polish.</p></div>
-          </div>
+        <div class="ui-wrap lp-how">
+          <h2>How a picture gets made</h2>
+          <ol class="lp-rows">
+            <li><h3>Cast it</h3><p>Pick from 25 toon actors, or make your own in the wardrobe. Paste a script and the names become your cast.</p></li>
+            <li><h3>Act it</h3><p>Mouse, webcam or headset. With a webcam your head, hands and face are recorded in the same take; your voice moves the mouth.</p></li>
+            <li><h3>Direct it</h3><p>Drag characters to make them walk, tap feelings and gestures onto the timeline, and let the auto-director cut close-ups and reactions.</p></li>
+            <li><h3>Premiere it</h3><p>Pick a film look and share a screening link, export a video, put it on your own website, or take the whole scene to Blender.</p></li>
+          </ol>
         </div>
       </section>
 
       <section class="lp-section lp-cowork">
         <div class="ui-wrap lp-split">
           <div>
-            <div class="eyebrow">Headset and computer, side by side</div>
-            <h2>The director's chair talks to the stage</h2>
-            <p class="muted">Open the stage door on your headset, type the four letters from your computer, and you're in, no sign-in on the headset. From the computer, call the next take ("Rosie, lines 3 to 5"), send a note to the performer's teleprompter, and watch kept takes drop into the timeline as they're printed.</p>
-            <ul class="lp-list">
-              <li><i class="ic ic-check"></i>A 4-letter code pairs the headset in seconds</li>
-              <li><i class="ic ic-check"></i>Director's calls and notes appear in the headset</li>
-              <li><i class="ic ic-check"></i>New takes arrive on the computer while you work</li>
-              <li><i class="ic ic-check"></i>Alone? Do both: perform, take the headset off, direct</li>
-            </ul>
+            <h2>Got a headset? The director's chair talks to the stage</h2>
+            <p class="muted">Open the stage door on your headset, type the four letters from your computer, and you're in, no sign-in on the headset. From the computer, call the next take, send a note to the performer's teleprompter, and watch kept takes drop into the timeline.</p>
+            <p class="muted">Alone? Do both: perform, take the headset off, direct.</p>
           </div>
           <div class="lp-door" aria-hidden="true">
             <div class="door-card"><span class="door-label">Stage door code</span><div class="door-code"><b>R</b><b>K</b><b>M</b><b>T</b></div><span class="door-note">Type it on your headset at vrtotoon / Headset</span></div>
             <div class="door-call"><i class="ic ic-clapper"></i><div><b>Director's call</b><span>ROSIE, lines 3 to 5</span></div></div>
-            <div class="door-call note"><i class="ic ic-chat"></i><div><b>Note on the teleprompter</b><span>"Bigger! You just saw a dog on set."</span></div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="lp-section lp-livesec">
+        <div class="ui-wrap lp-split">
+          <div>
+            <h2>Go live as a toon</h2>
+            <p>The live stage puts a character that copies you on a green screen, ready for OBS or a video call. Your webcam moves its head, hands and face; your microphone moves its mouth. It is free, and the picture from your camera never leaves your device.</p>
+            <a class="ui-btn lg" href="#live"><i class="ic ic-camera"></i>Open the live stage</a>
+          </div>
+          <div class="lp-green" aria-hidden="true">
+            <anvil-component type="VRtoToon.Components.Portrait" name="live_pic" prop:char="mittens" prop:emo="laugh" prop:size="420"></anvil-component>
           </div>
         </div>
       </section>
 
       <section class="lp-section">
-        <div class="ui-wrap">
-          <div class="lp-head"><div class="eyebrow">In the box</div><h2>A studio lot in your browser</h2></div>
-          <div class="ui-grid lp-feats">
-            <div class="ui-card lp-feature"><i class="ic ic-mask"></i><h3>Faces that act</h3><p>Twelve emotions, blinking, eyes that find whoever is talking. Lip sync comes straight from your voice.</p></div>
-            <div class="ui-card lp-feature"><i class="ic ic-walk"></i><h3>Blocking by dragging</h3><p>Drag a character across the stage: they walk, run, sneak or glide there, and turn to face their partner.</p></div>
-            <div class="ui-card lp-feature"><i class="ic ic-camera"></i><h3>An auto-director</h3><p>Wide openers, close-ups on big feelings, over-the-shoulder exchanges, reaction shots. Change any shot by hand.</p></div>
-            <div class="ui-card lp-feature"><i class="ic ic-sparkle"></i><h3>Film looks</h3><p>Technicolor, noir, golden hour, neon, sepia. CinemaScope or vertical for Reels and Shorts.</p></div>
-            <div class="ui-card lp-feature"><i class="ic ic-film"></i><h3>Ten Hollywood sets</h3><p>Sound stage, diner, western street, rainy noir alley, starship, haunted manor, red carpet and more.</p></div>
-            <div class="ui-card lp-feature"><i class="ic ic-mic"></i><h3>No headset? No problem</h3><p>Perform with the mouse as a desk puppet, or record lines in the voice booth. A headset makes it better, not possible.</p></div>
-            <div class="ui-card lp-feature"><i class="ic ic-box"></i><h3>Blender kit</h3><p>Every character as an animated rig, the set, the camera cuts and lens changes, the dialogue and an import script.</p></div>
-            <div class="ui-card lp-feature"><i class="ic ic-music"></i><h3>Score and sound effects</h3><p>Music cues and effects made in code (no licences to worry about), from a rimshot to thunder.</p></div>
-          </div>
+        <div class="ui-wrap lp-how">
+          <h2>What comes on the lot</h2>
+          <dl class="lp-list2">
+            <div><dt>Faces that act</dt><dd>Twelve feelings, blinking, and eyes that find whoever is talking.</dd></div>
+            <div><dt>Ten sets</dt><dd>Diner, western street, rainy alley, starship, haunted manor, red carpet and more.</dd></div>
+            <div><dt>Film looks</dt><dd>Technicolor, noir, golden hour, neon. CinemaScope or vertical for Reels and Shorts.</dd></div>
+            <div><dt>Score and effects</dt><dd>Music cues and sound effects made in code, so there are no licences to worry about.</dd></div>
+            <div><dt>Stickers and overlays</dt><dd>Turn a line into a GIF, or export the toons on a see-through background.</dd></div>
+            <div><dt>Your own character</dt><dd>Bring a VRM model from VRoid Studio or Blender. The file stays on your device.</dd></div>
+            <div><dt>Blender and Godot</dt><dd>Every character as an animated rig, with the set, the camera cuts and the dialogue.</dd></div>
+          </dl>
         </div>
       </section>
 
       <section class="lp-section lp-castwall">
         <div class="ui-wrap">
-          <div class="lp-head"><div class="eyebrow">Central casting</div><h2>Twenty-five actors, always available</h2><p>Every one built to perform: they all lip-sync, emote and take direction. Make variants in the wardrobe.</p></div>
+          <div class="lp-head"><h2>Twenty-five actors, always available</h2><p>Every one built to perform: they all lip-sync, emote and take direction. Make variants in the wardrobe.</p></div>
           <anvil-component type="RepeatingPanel" name="cast_panel" prop:item_template="VRtoToon.Items.CastCard" prop:role='["cast-grid", "cast-mini"]'></anvil-component>
           <div class="lp-more"><a class="ui-btn lg" href="#casting"><i class="ic ic-users"></i>Meet the whole cast</a></div>
         </div>
@@ -109,12 +121,12 @@
           <div class="lp-head"><h2>Questions</h2></div>
           <div class="lp-faq">
             <details><summary>Which headsets work?</summary><p>Any headset with a WebXR browser: Meta Quest 2, 3, 3S and Pro (in the Meta Quest Browser), Pico, and others. Nothing to install: open the site in the headset's browser. Passthrough works where the headset supports it.</p></details>
-            <details><summary>I don't have a headset. Can I still make films?</summary><p>Yes. The desk puppet lets you perform with the mouse and keyboard (your microphone still drives the mouth), and the voice booth records single lines. Characters without a recording still act, gesture and lip-flap to their lines.</p></details>
+            <details><summary>I don't have a headset. Can I still make films?</summary><p>Yes, and most people start that way. Act with the mouse, or with a webcam that copies your head, both hands and your face. Your microphone moves the mouth. Characters without a recording still act, gesture and move their lips to their lines.</p></details>
             <details><summary>How does one person play several characters?</summary><p>Record one role at a time. While you play a character, everyone you already recorded plays back around you, and anyone not yet recorded reads their lines on your teleprompter. Each line is its own clip, so a retake only moves what comes after it.</p></details>
-            <details><summary>Can I change the characters?</summary><p>Today you can make variants in the wardrobe: colours, hair, hats, accessories, height and build. Characters are made of data, so more ways to change them are on the way.</p></details>
-            <details><summary>What do I get when I export?</summary><p>A video (MP4 or WebM, up to 1080p, widescreen, CinemaScope, square or vertical), subtitles, a dialogue WAV, and a Blender kit: the scene as glTF with animated characters, the set, the cameras and an import script that sets everything up.</p></details>
+            <details><summary>Can I change the characters?</summary><p>Yes. The wardrobe changes species, body, face, hair, hats, colours and extras. With lifetime access you can also bring your own VRM character (from VRoid Studio, Blender or Unity). That file stays on your device; people who watch your film online see the toon it is dressed on, and your exported videos show your own character.</p></details>
+            <details><summary>What do I get when I export?</summary><p>A video (MP4 or WebM, up to 1080p, widescreen, CinemaScope, square or vertical), a green screen version, GIF stickers, subtitles, a dialogue WAV, motion for Godot, and a Blender kit with the animated characters, the set and the cameras. Lifetime access adds see-through video, PNG frames and large stickers.</p></details>
             <details><summary>Who owns what I make?</summary><p>You do. The characters, sets, music and effects are made in code by VRtoToon, so you can publish your films anywhere. Your recordings stay private unless you share a screening link.</p></details>
-            <details><summary>Is it free?</summary><p>Yes, VRtoToon is free to use while it grows. Exports happen in your own browser, so they cost nothing to make.</p></details>
+            <details><summary>Is it free?</summary><p>Acting, directing, screening links, the live stage and plain video export are free, with no watermark and no limit on films. One payment of $19 (no subscription) adds the extras: see-through video, PNG frames, large stickers, your own VRM character, and embeds without our credit line.</p></details>
           </div>
         </div>
       </section>
@@ -122,8 +134,8 @@
       <section class="lp-section">
         <div class="ui-wrap">
           <div class="lp-band">
-            <div><h2>Lights. Camera. <em>You.</em></h2><p>Your first scene takes about ten minutes. The red carpet is waiting.</p></div>
-            <a class="ui-btn lg primary" href="#auth/signup" anvil:name="band_link">Start your picture</a>
+            <div><h2>Lights. Camera. <em>You.</em></h2><p>Your first scene takes about two minutes. The red carpet is waiting.</p></div>
+            <a class="ui-btn lg primary" href="#try">Shoot a scene now</a>
           </div>
         </div>
       </section>

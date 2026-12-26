@@ -18,10 +18,11 @@
 
   var GRADE_VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
   var GRADE_FS = [
-    'uniform sampler2D tDiffuse; uniform float sat, con, expo, vig, grain, bw, time, fade, keyOn; uniform vec3 tint, keyCol; varying vec2 vUv;',
+    'uniform sampler2D tDiffuse; uniform float sat, con, expo, vig, grain, bw, time, fade, keyOn, srgb; uniform vec3 tint, keyCol; varying vec2 vUv;',
     'float rnd(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + time * 7.0) * 43758.5453); }',
     'void main() {',
     '  vec4 c = texture2D(tDiffuse, vUv); if (keyOn > 0.5 && c.a > 0.004) c.rgb /= c.a;',  // soft edges were blended with black: undo it, no dark fringe
+    '  if (srgb > 0.5) { c.rgb = clamp(c.rgb, 0.0, 1.0); c.rgb = mix(c.rgb * 12.92, 1.055 * pow(c.rgb, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c.rgb)); }',
     '  vec3 col = c.rgb * expo * tint;',
     '  float l = dot(col, vec3(0.299, 0.587, 0.114));',
     '  col = mix(vec3(l), col, sat); col = mix(col, vec3(dot(col, vec3(0.299, 0.587, 0.114))), bw);',
@@ -72,7 +73,7 @@
     this.rt = new T.WebGLRenderTarget(16, 16, { samples: 4 });
     this.rt.texture.colorSpace = T.SRGBColorSpace;
     this.post = new T.ShaderMaterial({ vertexShader: GRADE_VS, fragmentShader: GRADE_FS, depthTest: false, depthWrite: false,
-      uniforms: { tDiffuse: { value: this.rt.texture }, sat: { value: 1 }, con: { value: 1 }, expo: { value: 1 }, vig: { value: 0 }, grain: { value: 0 }, bw: { value: 0 }, time: { value: 0 }, fade: { value: 1 }, tint: { value: new T.Vector3(1, 1, 1) }, keyOn: { value: 0 }, keyCol: { value: new T.Vector3(0, 0.69, 0.25) } } });
+      uniforms: { tDiffuse: { value: this.rt.texture }, sat: { value: 1 }, con: { value: 1 }, expo: { value: 1 }, vig: { value: 0 }, grain: { value: 0 }, bw: { value: 0 }, time: { value: 0 }, fade: { value: 1 }, tint: { value: new T.Vector3(1, 1, 1) }, keyOn: { value: 0 }, srgb: { value: 0 }, keyCol: { value: new T.Vector3(0, 0.69, 0.25) } } });
     this.postScene = new T.Scene(); this.postCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.postScene.add(new T.Mesh(new T.PlaneGeometry(2, 2), this.post));
     if (this.mode === 'turntable') this._turntable(o);
@@ -255,6 +256,10 @@
   Stage.prototype._applyGrade = function (t) {
     var g = VT.GRADE_BY[this.doc.d.look.grade] || VT.GRADES[0], u = this.post.uniforms;
     u.sat.value = g.sat; u.con.value = g.con; u.expo.value = g.exp; u.vig.value = g.vig; u.grain.value = g.grain; u.bw.value = g.bw || 0; u.time.value = t % 100;
+    u.srgb.value = g.srgb ? 1 : 0;
+    if (g.srgb && this.rt.texture.type !== T.HalfFloatType && (this.renderer.extensions.has('EXT_color_buffer_half_float') || this.renderer.extensions.has('EXT_color_buffer_float'))) {
+      this.rt.dispose(); this.rt.texture.type = T.HalfFloatType;  // finer steps in the shadows
+    }
     u.tint.value.set(g.tint[0], g.tint[1], g.tint[2]);
     // fade in from black at the very start and out at the end (titles)
     var total = this.total, fade = 1;

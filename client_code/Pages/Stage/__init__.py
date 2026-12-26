@@ -7,16 +7,18 @@ from anvil import *
 from ._anvil_designer import StageTemplate
 from ... import router, state, vt
 
-DESK_HELP = ("Desk puppet: the mouse moves a hand (hold the button for a fist, F to point, keys 1-8 for hand shapes: open, fist, "
-             "point, thumbs up, peace, OK, rock on, relaxed; Shift + 1-8 for the other hand), A / D turn your head, W / S nod, "
-             "Q / E lean. Space = Action, then next line. Your microphone moves the mouth.")
+DESK_HELP = ("Your mouse is a hand: hold the button for a fist, F to point, 1 to 8 for hand shapes (Shift for the other hand). R moves "
+             "both hands together. A and D turn the head, W and S nod, Q and E lean. Z to N pick the feeling. Space is Action, then "
+             "the next line. Your microphone moves the mouth; without one the mouth follows the written line.")
 VR_HELP = ("In the headset: A (or X) = Action and next line, B (or Y) = cut or go again, thumbstick = switch role. Your fingers "
            "follow the controller (trigger = index finger, grip = the others, lift your thumb for thumbs up), or put the "
            "controllers down and use your hands: every finger is recorded, pinch to press menu buttons. Look down for the "
            "teleprompter, right for the director's monitor.")
-CAM_HELP = ("Webcam puppet: sit back so your head and both hands are in the camera window. The toon copies you like a "
-            "mirror: head turns, nods and tilts, both hands and every finger. Press Centre me while sitting naturally. "
-            "Space = Action, then next line. Your microphone moves the mouth. The camera picture never leaves this computer.")
+CAM_HELP = ("Sit back so your head and both hands are in the camera window. The toon copies you like a mirror: head, both hands, every "
+            "finger, and your face in the same take. Press Centre me while sitting naturally, face relaxed. Space is Action, then "
+            "the next line. The camera picture never leaves this computer: a kept take holds only movements (numbers), never the picture.")
+FEEL_NAMES = {"happy": "Happy", "laugh": "Laugh", "angry": "Angry", "surprised": "Surprised", "sad": "Sad", "smug": "Smug"}
+FEEL_KEYS = "ZXCVBN"
 
 
 class Stage(StageTemplate):
@@ -58,6 +60,9 @@ class Stage(StageTemplate):
         self.doc = vt.doc(self.p["data"])
         self.takes = vt.takes(self.p["takes"])
         self._pickers()
+        self.feel = ""
+        self.feel_panel.add_event_handler("x-chip", self._feel)
+        self._feels()
         self.perform_view.add_event_handler("state", self._state)
         self.perform_view.add_event_handler("kept", self._kept)
         self.help_label.text = DESK_HELP
@@ -119,7 +124,38 @@ class Stage(StageTemplate):
         for c in (self.role_dd, self.from_dd, self.to_dd, self.others_check):
             c.enabled = st == "ready"
         self.mode = info.get("mode") or "flat"
+        self._acting(info)
         self._cam_state(info, st)
+
+    def _feels(self):
+        self.feel_panel.items = [{"id": f, "label": "%s  %s" % (FEEL_NAMES.get(f, f), FEEL_KEYS[i]), "emoji": vt.emoji(f), "kind": "feel", "on": f == self.feel}
+                                 for i, f in enumerate(vt.py(vt.VT.FEELS))]
+
+    def _feel(self, chip_id=None, **event_args):
+        if self.loaded:
+            self.pf.setFeel(None if chip_id == self.feel else chip_id)
+
+    @handle("both_check", "change")
+    def both_check_change(self, **event_args):
+        if self.loaded:
+            self.pf.setBoth(bool(self.both_check.checked))
+
+    @handle("face_check", "change")
+    def face_check_change(self, **event_args):
+        if self.loaded:
+            self.pf.setCamFace(bool(self.face_check.checked))
+
+    def _acting(self, info):
+        """The feelings, both hands and face switches follow the performance (the keyboard changes them too)."""
+        flat = self.mode == "flat"
+        self.act_box.visible = flat
+        if (info.get("feel") or "") != self.feel:
+            self.feel = info.get("feel") or ""
+            self._feels()
+        self.both_check.checked = bool(info.get("both"))
+        self.both_check.visible = info.get("cam") != "live"
+        self.face_check.visible = info.get("cam") == "live"
+        self.face_check.checked = bool(info.get("camFace"))
 
     def _cam_state(self, info, st):
         cam = info.get("cam") or "off"
@@ -149,7 +185,7 @@ class Stage(StageTemplate):
         audio = anvil.js.to_media(p.audio) if p.audio else None
         meta = json.loads(vt.VT.ed.passMeta(p))
         try:
-            r = anvil.server.call("stage_save_pass", self.pid, meta, vt.VT.ed.passMotion(p), audio)
+            r = anvil.server.call("stage_save_pass", self.pid, meta, vt.VT.ed.passMotion(p), audio, vt.VT.ed.passFace(p))
         except anvil.server.AppOfflineError:
             self.save_again_button.visible = True
             state.toast("The connection dropped: the take isn't saved yet. Press “Save the take again”.", "error")
@@ -163,7 +199,8 @@ class Stage(StageTemplate):
         self.rev = r.get("rev") or self.rev
         vt.VT.ed.addPass(self.takes, p, json.dumps(r["take"]))
         lines = len([c for c in r["take"]["clips"] if c["line"]])
-        state.toast("Printed! %s and %s in the cut. Act the face later with your webcam: editor, Takes, Face." % (state.plural(lines, "line"), state.plural(len(r["take"]["clips"]) - lines, "reaction")), "ok")
+        face = "Your face is in it too." if p.face else "Act the face later with your webcam: editor, Takes, Face."
+        state.toast("Printed! %s and %s in the cut. %s" % (state.plural(lines, "line"), state.plural(len(r["take"]["clips"]) - lines, "reaction"), face), "ok")
         self.state_label.text = "Saved. Ready for the next take."
         self._pickers()
 

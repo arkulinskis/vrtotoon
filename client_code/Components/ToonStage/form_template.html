@@ -1,0 +1,31 @@
+---
+custom_component: true
+properties:
+  - name: char
+    type: string
+    default_value: max
+    default_binding_prop: true
+    description: A premade character id, or a definition (dict)
+  - name: set_id
+    type: string
+    default_value: soundstage
+  - name: shift
+    type: number
+    default_value: 0
+    description: Where the toon stands, sideways (0 = the middle, 0.2 = right of the words)
+  - name: keys
+    type: boolean
+    default_value: false
+    description: The desk puppet's keyboard (1 to 8, Z to N, R, A D W S Q E)
+events:
+  - name: state
+    description: The camera, microphone, feeling or first touch changed (info = VT.LiveStage.info())
+    parameters:
+      - name: info
+toolbox_item:
+  title: Live toon
+  group: VRtoToon
+help_text: |
+  One toon you puppet right now (theme/assets/vt-try.js). Nothing is recorded or sent. .live is the JS object.
+---
+<div class="vt-toon"><div class="vt-toon-mount" anvil:dom-node="mount"></div></div>
