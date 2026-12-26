@@ -124,7 +124,7 @@
       var m = vrm.meta || {}, need = ['hips', 'spine', 'head', 'leftUpperArm', 'leftLowerArm', 'leftHand', 'rightUpperArm', 'rightLowerArm', 'rightHand', 'leftUpperLeg', 'rightUpperLeg'];
       var miss = need.filter(function (n) { return !vrm.humanoid.getNormalizedBoneNode(n); });
       if (miss.length) throw new Error('This model misses bones it needs to act: ' + miss.join(', ') + '.');
-      var rec = { id: id, name: String(m.name || m.title || file.name.replace(/\.\w+$/, '')).slice(0, 40), author: String((m.authors || [m.author]).filter(Boolean).join(', ') || 'unknown').slice(0, 80),
+      var rec = { id: id, name: String(m.name || m.title || file.name.replace(/\.\w+$/, '')).replace(/_/g, ' ').slice(0, 40), author: String((m.authors || [m.author]).filter(Boolean).join(', ') || 'unknown').slice(0, 80),
         notes: notes(vrm), tris: info.tris, mb: Math.round(buf.byteLength / 104857.6) / 10 };
       rec.thumb = snapshot(vrm);
       window.VT_VRMLIB.VRMUtils.deepDispose(vrm.scene);
@@ -243,7 +243,8 @@
     function lid(v) { return c(Math.max(b, ((v || 0) - 0.14) / 0.8), 0, 1); }
     var L = lid(f.lidL != null ? f.lidL : f.lid), R = lid(f.lidR != null ? f.lidR : f.lid), open = Math.max(f.open || 0, m.open || 0), wide = m.wide != null && m.open > 0.05 ? m.wide : f.wide == null ? 0.5 : f.wide;
     var brow = f.browL != null ? (f.browL + f.browR) / 2 : f.browY || 0, tilt = f.browTilt || 0, cv = f.curve || 0;
-    var happy = c((cv - 0.35) / 0.65, 0, 1) * 0.8, angry = c((-tilt - 8) / 20, 0, 1) * 0.9, sad = c(-cv, 0, 1) * c(tilt / 22, 0, 1) * 0.9, sur = c((brow - 0.5) / 0.4, 0, 1) * c(1 - Math.abs(cv) * 1.4, 0, 1) * 0.9;
+    var happy = c((cv - 0.35) / 0.65, 0, 1) * 0.42,  // most models close their eyes at full "happy": leave them open
+       angry = c((-tilt - 8) / 20, 0, 1) * 0.9, sad = c(-cv, 0, 1) * c(tilt / 22, 0, 1) * 0.9, sur = c((brow - 0.5) / 0.4, 0, 1) * c(1 - Math.abs(cv) * 1.4, 0, 1) * 0.9;
     function set(n, v) { if (E.getExpression(n)) E.setValue(n, v); }
     set('happy', happy); set('angry', angry); set('sad', sad); set('surprised', sur);
     if (E.getExpression('blinkLeft') && E.getExpression('blinkRight')) { set('blinkLeft', L * (1 - happy * 0.6)); set('blinkRight', R * (1 - happy * 0.6)); set('blink', 0); }

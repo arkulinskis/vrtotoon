@@ -1,6 +1,6 @@
 /* The main user journey, run inside the real app (Anvil App Server) by tools/ui_test.py through tools/live/drive.mjs.
    Resolves to {ok, log}. Keep log lines ASCII (the Windows console).
-   Visitor: landing (the 3D hero plays), premieres, the screening room, casting + a screen test. Member: sign up, a new
+   Visitor: landing (the try-out toon follows the mouse), the screen test, the live stage, premieres, the screening room, casting + a screen test. Member: sign up, a new
    picture, the editor (script, cast, direct, camera, takes, look, autosave), the voice booth, the performance stage
    (a desk-puppet pass, kept and saved), the headset link, exports, sharing, the stage door, profile, theme, sign out.
    Canvases: the picture starts as a Reel, the Look tab switches it (undo too), Export as another shape. */
@@ -40,9 +40,12 @@
   const toastText = () => $$('.anvil-notification, [data-notify="container"]').map((n) => n.textContent).join(' | ');
 
   try {
-    // ---- visitors: the landing page, the hero film plays
+    // ---- visitors: the landing page, the toon copies the mouse
     await page('#landing', () => $('.lp-hero .vt-stage canvas'), 'landing');
-    ok($('.lp-hero a[href="#auth/signup"]'), 'landing: hero with a sign-up link');
+    ok($('.lp-hero a[href="#try"]'), 'landing: hero with a screen test link');
+    $$('.lp-try .anvil-role-chip button')[1].click();
+    await until(() => $('.lp-try .anvil-role-on'), 'a feeling picked');
+    ok(true, 'landing: the try-out toon takes a feeling');
     ok($$('.lp-castwall .cast-card').length === 12, 'landing: the cast wall (12 portraits)');
     ok($$('.lp-castwall img.vt-portrait').every((i) => /^data:image\/png/.test(i.src)), 'landing: portraits are rendered by the 3D engine');
 
@@ -55,6 +58,18 @@
     await until(() => /^0:0[1-9]/.test(($('.vt-time') || {}).textContent || ''), 'film clock running', 15000);
     ok(true, 'screen: the film plays (the clock runs)');
     $('.vt-bar .vt-b').click();  // pause
+
+    // ---- the screen test and the live stage, no account
+    await page('#try', () => $$('.try-scene').length === 3, 'screen test');
+    $('.try-scene').click();
+    await until(() => window.VT_PERFORM && VT_PERFORM.state === 'ready' && vis($('.try-stage canvas')), 'the stage');
+    ok(/Rosie/.test($('.anvil-role-try-role').textContent), 'screen test: the first role is on set');
+    await page('#live', () => $('.page-live .vt-stage canvas'), 'live stage');
+    await click('.live-panel', 'Hide the controls');
+    await until(() => !vis($('.live-panel')), 'controls hidden');
+    $('.live-back').click();
+    await until(() => vis($('.live-panel')), 'controls back');
+    ok(true, 'live stage: a clean picture for OBS, and back');
 
     // ---- casting: every character, a screen test
     await page('#casting', () => $$('.page-casting .cast-card').length >= 25, 'casting');

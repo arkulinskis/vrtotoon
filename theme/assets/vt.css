@@ -665,7 +665,13 @@
 .lot-empty-copy .ui-btn, .lot-empty-copy .anvil-role-btn { display: inline-flex; margin-right: 8px; }
 
 /* ---------- acting controls on the performance stage */
+.st-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.st-bar > .anvil-role-st-help, .st-act { width: 100%; }
+.st-run { order: -1; }
 .st-act { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.st-act { overflow: hidden; }
+.st-act > * { min-width: 0; max-width: 100%; }
+@media (max-width: 720px) { .st-act .anvil-role-chip-row { width: 100%; overflow-x: auto; } }
 .st-act .anvil-checkbox, .st-act label { color: #f6ecdd; }
 
 @media (max-width: 1000px) {

@@ -120,6 +120,24 @@ ones) while a directed feeling still tints it a little and adds its tears, blush
 the take plays: editor, screenings, the headset, video and the Blender kit. Stored per take as a compact track (11
 characters a frame, 30 frames a second) at /_/api/m/<key>-f.
 
+**Screen test (`#try`, no account):** a visitor picks one of three tiny scenes, plays both parts with the mouse or the webcam,
+watches the cut and downloads the video. It stays on their device (IndexedDB, 7 days) until they press Keep, which makes a normal
+picture out of it. **Live stage (`#live`, free):** one toon that copies the webcam (head, hands, face), microphone or mouse, on a
+flat colour or a set, with a clean view for OBS. Nothing is recorded or sent.
+
+**Desk and webcam acting:** both hands (R), six feelings (Z X C V B N), hand shapes (1 to 8); hands follow the forearm in every pose.
+With the webcam the face is recorded in the same take ("Record my face too"). Only movement numbers are saved, never the picture.
+
+**Your own character (VRM):** Casting, My wardrobe, Bring my own. The file stays on the device; the server keeps its fingerprint,
+a name and the stand-in toon that other people see. 3D exports hold the stand-in toon.
+
+**Stickers and see-through pictures:** GIF stickers, transparent WebM (Chrome, Edge) and transparent PNG frames of one line or one
+character. **Embeds:** Share gives an iframe for `/_/api/embed/<share key>`; unsharing or three reports take it down.
+
+**Lifetime access ($19 once):** off until the App Secret `stripe_secret_key` is set. Free: acting, directing, plain video with no
+watermark, green screen, Blender and Godot, live stage, small stickers, embeds. Paid: see-through video, PNG frames, large
+stickers, own VRM characters, embeds without the credit line. Texts and price: `server_code/lifetime_config.py`.
+
 **Exports (all in the browser):** **Background** for video: the set, or a **green / blue / magenta screen** (just the
 characters with the film look on a flat key colour, no set, floor, fades or title cards: key it out in OBS, CapCut,
 Premiere, Resolve or Blender). **Export as** any canvas, whatever the picture's own (one picture becomes a reel, a

@@ -29,7 +29,7 @@ class Export(ExportTemplate):
         self.part_dd.items = lines + [("The whole film", "")]
         self.part_dd.selected_value = lines[0][1] if lines else ""
         self.solo_dd.items = [("Everyone, as the film shows them", "")] + [("Only %s, whole body" % c["name"].title(), c["id"]) for c in vt.cast_rows(stage.doc)]
-        self.solo_dd.selected_value = ""
+        self.solo_dd.selected_value = self.solo_dd.items[-1][1] if len(self.solo_dd.items) == 2 else self._speaker()
         lock = " (%s)" % lifetime.badge() if lifetime.badge() else ""
         for b in (self.gif_big_button, self.alpha_button, self.png_button):
             b.text = str(b.text) + lock
@@ -41,6 +41,15 @@ class Export(ExportTemplate):
         if not vt.VT.videoMime():
             self.video_button.enabled = False
             self.video_button.text = "This browser can't record video"
+
+    def _speaker(self):
+        """Who says the chosen line: a sticker is usually one character."""
+        rows = {b["id"]: b["who"] for b in vt.beats(self.stage.doc, self.stage.takes)}
+        return rows.get(self.part_dd.selected_value or "", "")
+
+    @handle("part_dd", "change")
+    def part_dd_change(self, **event_args):
+        self.solo_dd.selected_value = self._speaker()
 
     def _sizes(self):
         a = vt.aspect(self.canvas_pick.value)
@@ -159,7 +168,7 @@ class Export(ExportTemplate):
 
     @handle("gif_big_button", "click")
     def gif_big_button_click(self, **event_args):
-        if lifetime.gate("Large GIF stickers"):
+        if lifetime.gate("The large GIF sticker"):
             self._cut("gif", "sticker-large", big=True)
 
     @handle("alpha_button", "click")

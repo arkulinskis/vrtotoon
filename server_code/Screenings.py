@@ -64,6 +64,7 @@ def screen_report(key, reason):
 EMBED = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
 <base href="%(origin)s/"><title>%(title)s</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Playfair+Display:ital,wght@0,600;1,500;1,600&display=swap">
 <link rel="stylesheet" href="_/theme/app.css?v=%(v)s"><link rel="stylesheet" href="_/theme/vt.css?v=%(v)s">
 <style>html, body { margin: 0; height: 100%%; background: #120a0c; overflow: hidden; }
 body { display: flex; flex-direction: column; font: 500 14px/1.3 "DM Sans", system-ui, sans-serif; color: #fff8ec; }

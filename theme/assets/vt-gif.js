@@ -4,7 +4,7 @@
      renders each frame (VT.eachFrame, vt-export.js), picks one palette for the whole clip (median cut over every frame,
      255 colours + see-through) and writes a looping GIF89a. A GIF pixel is either solid or see-through, so soft edges are
      cut at half; `credit` draws a small line at the bottom.
-   VT.gifEncode(frames [Uint8ClampedArray rgba], w, h, delayCentisecs, clear) -> Uint8Array (pure; tools/testing/gif_test.js) */
+   VT.gifEncode(frames [Uint8ClampedArray rgba], w, h, delayCentisecs, clear) -> Uint8Array (pure) */
 (function () {
   'use strict';
   var root = typeof window !== 'undefined' ? window : globalThis;

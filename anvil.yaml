@@ -600,7 +600,7 @@ native_deps:
     <script src="https://prepsto.com/_/theme/widget.js" data-prepsto="nmbrrdm" data-button="false" data-label="Submit feedback" async></script>
     <link rel="stylesheet" href="_/theme/icons.css?v=c408c1671b">
     <link rel="stylesheet" href="_/theme/app.css?v=bea06af824">
-    <link rel="stylesheet" href="_/theme/vt.css?v=aeb48201d1">
+    <link rel="stylesheet" href="_/theme/vt.css?v=4dfb304120">
     <script src="_/theme/app-kit.js?v=3240841489"></script>
     <script src="_/theme/three.min.js?v=3bfa54fdd7"></script>
     <script src="_/theme/vt-cast.js?v=b6c704aa9f"></script>
@@ -615,9 +615,9 @@ native_deps:
     <script src="_/theme/vt-export.js?v=826d69fb2b"></script>
     <script src="_/theme/vt-ui.js?v=73a70350cf"></script>
     <script src="_/theme/vt-ed.js?v=e4a09b00db"></script>
-    <script src="_/theme/vt-gif.js?v=dab47b9ca6"></script>
+    <script src="_/theme/vt-gif.js?v=4fe5ffceb7"></script>
     <script src="_/theme/vt-try.js?v=ef7c1bdd57"></script>
-    <script src="_/theme/vt-own.js?v=788f694a44"></script>
+    <script src="_/theme/vt-own.js?v=6aa546dac6"></script>
 package_name: VRtoToon
 runtime_options:
   client_version: '3'

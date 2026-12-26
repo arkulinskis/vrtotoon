@@ -100,6 +100,17 @@ theme/assets/     vt-cast.js    characters: VT.CAST (25, ids never change), spec
 tools/            make_demo_voices.py (Kokoro TTS -> theme/assets/dv-<film>-<beat>.mp3 + demo_voice_lengths.py)
 ```
 
+### New Dawn additions (Dec 2026)
+- `vt-try.js`: VT.LiveStage (one toon to puppet now: landing hero, `#live`; wrapped by Components/ToonStage), VT.TESTS + tryDoc /
+  tryPass / trySave / tryLoad / tryTakes (`#try`, Pages/Try). A kept screen test = production_new + one stage_save_pass per role.
+- `vt-xr.js`: VT.newPuppet / puppetPose (springs, hands follow the forearm, both hands, feelings VT.FEELS), one-pass face
+  (setCamFace; pass.face goes to stage_save_pass as face_json). `Actor._reach` runs VT.easeWrist: wrists never bend past 34 degrees.
+- `vt-own.js` + `vt-vrmlib.min.js` (loaded only when needed; built by tools/vrmlib): VRM models in IndexedDB; def.vrm = {id, name}.
+  `VT.own.plain(stage, true)` before any 3D export. `vt-gif.js`: GIF encoder. `vt-export.js`: key 'clear', from/to, solo, exportFrames.
+- Look `daylight` ("Bright and true", `srgb: 1`) grades in display colours. The older looks grade the linear picture, which is
+  darker and more orange; films keep the look they were made with, so don't "fix" those.
+- Server: Screenings.showing(key) is the one rule for who may watch (screen_get and the embed page both use it).
+
 ## The film model (read before touching timing)
 
 - doc = {title, set, look {grade, aspect, fps, subs, titles}, lead (seconds before beat 1), music {id, vol},

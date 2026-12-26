@@ -38,7 +38,7 @@ class OwnCharacter(OwnCharacterTemplate):
         self.pick_button.text = "Choose another file"
         self.pick_button.role = ["btn", "ic-box"]
         self.name_box.text = self.rec["name"]
-        self.about.text = "By %s. %s triangles, %s MB." % (self.rec["author"], "{:,}".format(int(self.rec["tris"])), self.rec["mb"])
+        self.about.text = "By %s. %s triangles, %s MB." % (self.rec["author"].rstrip("."), "{:,}".format(int(self.rec["tris"])), self.rec["mb"])
         self.licence.text = " ".join(self.rec.get("notes") or []) or "The file names no limits on its use."
         self.ok_check.checked = False
         self._show()
