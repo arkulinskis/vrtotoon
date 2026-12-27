@@ -13,10 +13,14 @@ class PoseRow(PoseRowTemplate):
         self.slot_dd.items = [("No key", 0)] + [("Key %s" % str(k).replace("Key", ""), i + 1) for i, k in enumerate(keys)]
         self.slot_dd.selected_value = self.item["slot"]
 
+    def _tell(self, poses):
+        if self.parent is not None:  # the list may have been drawn again while the server answered
+            self.parent.raise_event("x-poses", poses=poses)
+
     def _save(self):
         r = state.call("pose_save", dict(self.item["def"], name=self.name_box.text or "My pose"), self.slot_dd.selected_value)
         if r is not None:
-            self.parent.raise_event("x-poses", poses=r["poses"])
+            self._tell(r["poses"])
 
     @handle("name_box", "lost_focus")
     def name_box_lost_focus(self, **event_args):
@@ -31,4 +35,4 @@ class PoseRow(PoseRowTemplate):
     def delete_button_click(self, **event_args):
         r = state.call("pose_delete", self.item["id"])
         if r is not None:
-            self.parent.raise_event("x-poses", poses=r["poses"])
+            self._tell(r["poses"])

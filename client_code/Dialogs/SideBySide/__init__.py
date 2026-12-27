@@ -43,7 +43,7 @@ class SideBySide(SideBySideTemplate):
         self.say.text = "Making it: the clip plays through once. Keep this tab open."
         self.job = vt.VT.btsExport(self.stage, self.uid, opts)
         try:
-            r = self.result = self.job.done  # a JS promise: Anvil waits for the video
+            r = self.result = self.job.wait()  # a JS promise: Anvil waits for the video
             v = self.dom_nodes["preview"]
             v.setAttribute("src", vt.VT.blobUrl(r.blob))
             v.style.display = ""

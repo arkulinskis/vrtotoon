@@ -87,7 +87,6 @@ def stage_join(code):
     if link is None or not link["expires"] or link["expires"] < C.now() or link["production"] is None:
         return C.fail("That code doesn't open any stage door. Check it on your computer (Headset button in the editor).")
     typing.cast(dict, anvil.server.session)["stage"] = {"pid": link["production"].get_id(), "link": link.get_id()}
-    link["last_seen"] = C.now()
     return C.ok(pid=link["production"].get_id(), title=link["production"]["title"])
 
 

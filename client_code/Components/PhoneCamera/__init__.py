@@ -75,7 +75,7 @@ class PhoneCamera(PhoneCameraTemplate):
         words = {"calling": "Waiting for the phone...", "connecting": "Connecting...", "failed": "The phone couldn't be reached. Both devices need the same Wi-Fi, or a network that lets them talk directly.",
                  "ended": "The phone left.", "idle": ""}
         self.say.text = words.get(s.state, "") if not live else {
-            "ready": "The phone is the camera. Press Action here or on the phone.", "countdown": "Rolling in %s" % s.count, "rec": "Rolling", "review": "That was the move. Keep it?"}.get(ph, "")
+            "ready": "Too short to keep: film a line to its end, or pick another start." if s.short else "The phone is the camera. Press Action here or on the phone.", "countdown": "Rolling in %s" % s.count, "rec": "Rolling", "review": "That was the move. Keep it?"}.get(ph, "")
         self.again_button.visible = s.state in ("failed", "ended")
         self.action_button.visible = live and ph == "ready"
         self.cut_button.visible = live and ph in ("countdown", "rec")

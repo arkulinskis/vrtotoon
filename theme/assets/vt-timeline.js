@@ -103,7 +103,7 @@
         var t = L.abs(k.beat, k.at); if (t == null) return;
         var x = self.x(t), y = rowY('actor', k.actor) + ROW / 2 - 2;
         var on = self.sel && self.sel.id === k.id;
-        var glyph = kd[1] || (kd[0] === 'emo' ? (VT.EMO[k.emo] || {}).emoji : (VT.GEST[k.act] || {}).emoji) || '?';
+        var glyph = kd[1] || (kd[0] === 'emo' ? (VT.EMO[k.emo] || {}).emoji : (VT.GEST[k.act] || (/^pose:/.test(k.act) && VT.poseDef(k.act.slice(5), self.doc.d)) || {}).emoji) || (/^pose:/.test(k.act) ? '⭐' : '?');
         if (kd[0] === 'move') {
           c.fillStyle = colOf[k.actor] || '#ccc'; c.save(); c.translate(x, y); c.rotate(Math.PI / 4); c.fillRect(-5, -5, 10, 10); if (on) { c.strokeStyle = C.ink; c.lineWidth = 2; c.strokeRect(-6, -6, 12, 12); } c.restore();
           var seg = (film.paths[k.actor] || { segs: [] }).segs.filter(function (s) { return s.key === k.id; })[0];

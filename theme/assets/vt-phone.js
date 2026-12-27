@@ -63,7 +63,7 @@
   }
   VT.PhoneCam = PhoneCam;
   PhoneCam.prototype._say = function () { if (this.o.onState) this.o.onState(this.info()); };
-  PhoneCam.prototype.info = function () { return { state: this.state, phase: this.phase, count: Math.ceil(this.count || 0), sensors: !!this.sensors, t: this.stage.time, from: this.range()[0].start, to: this.range()[1] }; };
+  PhoneCam.prototype.info = function () { return { state: this.state, phase: this.phase, count: Math.ceil(this.count || 0), sensors: !!this.sensors, short: !!this.short, t: this.stage.time, from: this.range()[0].start, to: this.range()[1] }; };
   PhoneCam.prototype.range = function () {
     var L = this.stage.film.L, a = L.by[this.from] || L.beats[0], b = L.by[this.to] || L.beats[L.beats.length - 1] || a;
     if (!a) return [{ start: 0 }, this.stage.total];
@@ -138,7 +138,7 @@
   PhoneCam.prototype._tell = function () {
     this._told = performance.now(); if (!this.ctl || this.ctl.readyState !== 'open') return;
     var b = this.stage.film.L.beatAt(this.stage.time), who = b && this.stage.doc.actor(b.who), r = this.range();
-    this.ctl.send(JSON.stringify({ phase: this.phase, count: Math.ceil(this.count || 0), line: b ? (who ? who.name + ': ' : '') + (b.text || '') : '', done: clamp((this.stage.time - r[0].start) / Math.max(0.1, r[1] - r[0].start), 0, 1), title: this.stage.doc.d.title }));
+    this.ctl.send(JSON.stringify({ phase: this.phase, short: !!this.short, count: Math.ceil(this.count || 0), line: b ? (who ? who.name + ': ' : '') + (b.text || '') : '', done: clamp((this.stage.time - r[0].start) / Math.max(0.1, r[1] - r[0].start), 0, 1), title: this.stage.doc.d.title }));
   };
   PhoneCam.prototype._viewfinder = function () {
     if (!this.view) return; var now = performance.now(); if (now - (this._vf || 0) < 48) return; this._vf = now;
@@ -146,7 +146,7 @@
     if (this.view.width !== w || this.view.height !== h) { this.view.width = w; this.view.height = h; }
     this.view.getContext('2d').drawImage(cv, fr.x * k, fr.y * k, fr.w * k, fr.h * k, 0, 0, w, h);
   };
-  PhoneCam.prototype.action = function () { if (this.phase === 'review') this.again(); if (this.phase !== 'ready' || !this.on) return; this.stage.pause(); this.stage.seek(this.range()[0].start); this.phase = 'countdown'; this.count = 3; this._say(); this._tell(); };
+  PhoneCam.prototype.action = function () { if (this.phase === 'review') this.again(); if (this.phase !== 'ready' || !this.on) return; this.stage.pause(); this.stage.seek(this.range()[0].start); this.phase = 'countdown'; this.count = 3; this.short = false; this._say(); this._tell(); };
   PhoneCam.prototype.cut = function () {
     if (this.phase === 'countdown') { this.phase = 'ready'; this._say(); this._tell(); return; }
     if (this.phase === 'rec') this.finish();
@@ -157,7 +157,7 @@
     // only beats the camera covered (a short tail may be missing: it holds the last frame)
     var clips = L.beats.filter(function (b, i) { var e = i + 1 < L.beats.length ? L.beats[i + 1].start : L.total; return b.start >= t0 - 0.01 && b.start < t1 - 0.2 && (e <= t1 + 0.4 || t1 - b.start > 0.6 * (e - b.start)); })
       .map(function (b, i2, all) { return { beat: b.id, off: Math.round((b.start - t0) * 1000) / 1000, dur: Math.round(b.dur * 1000) / 1000, line: false }; });
-    if (!clips.length || n < 10) { this.phase = 'ready'; this._say(); this._tell(); return; }
+    if (!clips.length || n < 10) { this.phase = 'ready'; this.short = true; this._say(); this._tell(); return; }
     this.pass = { uid: VT.uid('t'), actor: 'cam', source: 'phone', clips: clips, dur: Math.round((t1 - t0) * 1000) / 1000, motion: { fps: FPS, n: n, k: 8, f: Float32Array.from(this.frames), m: '' }, audio: null, face: null, mic: false };
     this.prev = JSON.stringify(st.doc.d.sel); var self = this;
     st.takes.add({ uid: this.pass.uid, actor: 'cam', clips: clips, motion: this.pass.motion, source: 'phone', temp: true });
@@ -237,7 +237,7 @@
     this.go.textContent = ph === 'rec' || ph === 'countdown' ? 'Cut' : ph === 'review' ? 'Again' : 'Action'; this.go.disabled = !ok; this.keepB.hidden = ph !== 'review'; this.centerB.hidden = ph === 'review';
     this.big.textContent = ph === 'countdown' && this.count ? this.count : '';
     this.start.hidden = !!this.live || !!this.denied;
-    this.cap.textContent = !ok ? (this.state === 'ended' ? 'The computer hung up. Press "Film it with my phone" there again.' : 'Waiting for your computer...') : ph === 'review' ? 'That was your move. Keep it?' : this.denied === 'refused' ? 'No motion sensors: drag the picture to turn. To allow them, reload the page and tap Allow.' : this.denied ? 'This device has no motion sensors: drag the picture to turn.' : this.line || 'Point the phone, press Action.';
+    this.cap.textContent = !ok ? (this.state === 'ended' ? 'The computer hung up. Press "Film it with my phone" there again.' : 'Waiting for your computer...') : ph === 'review' ? 'That was your move. Keep it?' : this.denied === 'refused' ? 'No motion sensors: drag the picture to turn. To allow them, reload the page and tap Allow.' : this.denied ? 'This device has no motion sensors: drag the picture to turn.' : this.short && ph === 'ready' ? 'Too short: film a line to its end.' : this.line || 'Point the phone, press Action.';
   };
   PhoneShooter.prototype.answer = function (sdp) {
     var self = this; this.hang(); if (!window.RTCPeerConnection) return Promise.reject(new Error('This browser can\'t connect to the computer.'));
@@ -245,7 +245,7 @@
     pc.ontrack = function (e) { self.video.srcObject = e.streams[0] || new MediaStream([e.track]); var p = self.video.play(); if (p && p.catch) p.catch(function () {}); };
     pc.ondatachannel = function (e) {
       if (e.channel.label === 'cam') { self.ch = e.channel; return; }
-      self.ctl = e.channel; e.channel.onmessage = function (m) { try { var d = JSON.parse(m.data); } catch (x) { return; } self.phase = d.phase; self.count = d.count; self.line = d.line; self.paint(); };
+      self.ctl = e.channel; e.channel.onmessage = function (m) { try { var d = JSON.parse(m.data); } catch (x) { return; } self.phase = d.phase; self.count = d.count; self.line = d.line; self.short = d.short; self.paint(); };
     };
     pc.onconnectionstatechange = function () { if (pc !== self.pc) return; var s = pc.connectionState; self.state = s === 'connected' ? 'live' : s === 'failed' || s === 'closed' || s === 'disconnected' ? 'ended' : 'connecting'; self._say(); };
     return pc.setRemoteDescription({ type: 'offer', sdp: sdp }).then(function () { return pc.createAnswer(); }).then(function (d) { return pc.setLocalDescription(d); }).then(function () { return VT.rtcGathered(pc, 3000); }).then(function () { return pc.localDescription.sdp; });

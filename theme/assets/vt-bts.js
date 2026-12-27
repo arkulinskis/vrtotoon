@@ -104,7 +104,8 @@
         });
       });
     });
-    return { done: done.finally(function () { if (video) { video.pause(); video.removeAttribute('src'); } if (url) URL.revokeObjectURL(url); }), cancel: function () { dead = true; if (job) job.cancel(); } };
+    var end = done.finally(function () { if (video) { video.pause(); video.removeAttribute('src'); } if (url) URL.revokeObjectURL(url); });
+    return { done: end, wait: function () { return end; }, cancel: function () { dead = true; if (job) job.cancel(); } };  // wait(): Anvil only waits for a promise that a call returns
   };
   function cover(c, img, iw, ih, x, y, w, h) { if (!iw || !ih) return; var k = Math.max(w / iw, h / ih), sw = w / k, sh = h / k; c.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, x, y, w, h); }
   VT.btsCover = cover;

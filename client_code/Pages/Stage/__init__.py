@@ -243,6 +243,10 @@ class Stage(StageTemplate):
             state.toast("Sign in on this device to name your poses. Saving one works without.", "error")
             return
         from ...Dialogs.PoseBook import PoseBook
+        fresh = state.call("pose_list", self.pid)  # one may have been saved a moment ago
+        if fresh is None:
+            return
+        self._new_poses(fresh["poses"])
         r = alert(PoseBook(self.poses), buttons=[], role="app-dialog")
         if r is not None:
             self._new_poses(r)
