@@ -109,8 +109,9 @@
 .sbs-video { max-height: 46vh; max-width: 100%; margin: 0 auto; border-radius: var(--radius-sm); background: #000; }
 .anvil-role-ep-list { white-space: pre-line; color: var(--c-muted); }
 .pose-row { flex-wrap: nowrap; padding: 8px 0; } .pose-row > anvil-dropzone { min-width: 0; flex: 1; } .pose-row select { min-width: 106px; } .pose-row > anvil-dropzone:last-child { flex: 0 0 auto; }
-a.vtr-gold, a.vtr-gold:hover { color: var(--c-accent-ink, var(--c-accent)); }
+a.vtr-gold, a.vtr-gold:hover { color: var(--c-ink); }
 .take-tools a.anvil-role-btn { min-height: 0; height: 34px; padding: 0 13px; font-size: .84rem; }
 .anvil-form-control[disabled], .form-control[disabled] { background-color: var(--c-surface-2) !important; color: var(--c-muted) !important; opacity: .75; }
 /* the questions of confirm(): the buttons Anvil draws itself */
 .anvil-role-app-dialog .modal-footer .btn, .anvil-role-app-dialog.modal .btn-default { min-height: 44px; padding: 9px 18px; border-radius: 12px; border: 1px solid var(--c-line); background: var(--c-surface-2); color: var(--c-ink); font: 600 .95rem/1.2 var(--font-body); text-shadow: none; box-shadow: none; }
+.vtr-top a.ui-btn.ghost, .page-fix .anvil-role-btn-ghost > button { color: #e2d5c8; }

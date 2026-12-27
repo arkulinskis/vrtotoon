@@ -167,6 +167,16 @@ link, open in the studio, report.
 blocking, feelings, gestures, shots and effects; their 20 lines were voiced with Kokoro (open-source TTS) into
 `theme/assets/dv-*.mp3` by `tools/make_demo_voices.py`.
 
+### Fix, redo and film it another way
+- **Cutting room**: steady trembling hands with a slider (fast moves keep their snap, the recording never changes), act a few seconds again
+  with the film playing around you, and make the mouth from your voice and the words, in English or French, then correct it on a strip.
+- **Poses**: 14 ready-made and your own, on keys while you act or held at a moment in the Direct tab.
+- **Your phone as the film camera**: type the stage door code at `#door/cam`; turning the phone turns the camera, a pad walks it.
+- **Look at my partner**: act beside your own earlier take, also in the headset.
+- **Series**: the next episode with the same set, cast and look, and an empty script.
+- **You beside your toon**: only after a clear yes, filmed and kept in your browser, never uploaded.
+- **The line of the week** (`#weekly`) and **Does it work on yours?** (`#devices`, with a guided check at `#check`).
+
 ## Setting it up in Anvil (once)
 
 1. Anvil editor: **Create app → Clone from GitHub**, paste `https://github.com/arkulinskis/vrtotoon`.

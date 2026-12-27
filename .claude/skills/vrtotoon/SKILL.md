@@ -111,6 +111,24 @@ tools/            make_demo_voices.py (Kokoro TTS -> theme/assets/dv-<film>-<bea
   darker and more orange; films keep the look they were made with, so don't "fix" those.
 - Server: Screenings.showing(key) is the one rule for who may watch (screen_get and the embed page both use it).
 
+### New Dawn round 2 (Dec 2026)
+- **Cutting room** `#fix/<pid>/<uid>[/<secs>]` (Pages/Fix, `vt-room.js` CutRoom, `vt-fix.js`): steadying is an amount in the document
+  (`doc.clean[uid]` 0-100), never a changed recording. "Act this part again" opens `#stage/<pid>/<actor>/@from-to`; `VT.spliceTake` joins
+  body, hands, face and voice into a NEW take for the beats it touches. The old take stays.
+- **Mouth** (`vt-mouth.js`, EN/FR rules, on the device): `doc.mouth[uid] = [centisecond, shape, ...]`; corrected on the strip. A bad match
+  between voice and words is refused and said out loud.
+- **Poses** (`vt-pose.js`, table `poses`, Poses.py): ready-made and own; stage tray, keys T Y U I G H J K, stick or hand sign in VR; gesture key
+  `act: "pose:<id>"` with `len`. Own poses are copied into `doc.poses`, so a film never depends on the library.
+- **Phone camera** (`vt-phone.js`, Pages/Camera, Components/PhoneCamera): stage door code at `#door/cam`, WebRTC as the live monitor with
+  `kind="cam"` in StageLink. A move is a take with actor `cam`, source `phone`, 8 numbers a frame. Direction only: a browser gives no position.
+- **Series** (Series.py, table `series`): same set, cast, look, music; free 1 series / 3 episodes (checked on the server).
+- **Side by side** (`vt-bts.js`, Dialogs/SideBySide): the webcam film lives in IndexedDB for 30 days, never uploaded. 15 s free (page check).
+- **Weekly line** `#weekly`, `#try/weekly` (Weekly.py + weekly_lines.py): picked from the date, no job; `productions.week` marks a film.
+- **Device check** `#check`, `#devices` (`vt-check.js`, DeviceReports.py): public list only from results an admin confirmed.
+- Gotchas: client Python waits for a promise that a CALL returns, not for one read from an attribute (`job.wait()`, not `job.done`). A missing
+  JS attribute raises AttributeError (`getattr(d, "lang", None)`). `VT.weekTest` adds to `VT.TESTS`: filter it out for the scene list.
+  Every write to `productions.data` goes through a transaction that reads the row again.
+
 ## The film model (read before touching timing)
 
 - doc = {title, set, look {grade, aspect, fps, subs, titles}, lead (seconds before beat 1), music {id, vol},

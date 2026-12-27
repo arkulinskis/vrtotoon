@@ -26,5 +26,5 @@ class DeviceRow(DeviceRowTemplate):
         if skip:
             bits.append("Not seen in the test: %s." % ", ".join(skip))
         if it["fps"]:
-            bits.append("%d pictures a second in %s." % (it["fps"], it["browser"] or "its browser"))
+            bits.append("Speed: %d fps in %s." % (it["fps"], it["browser"] or "its browser"))
         self.detail.text = " ".join(bits)
