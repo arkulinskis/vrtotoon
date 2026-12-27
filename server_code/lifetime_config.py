@@ -13,12 +13,16 @@ FREE = [
     "Acting with the mouse, a webcam or a headset, and the whole studio",
     "Video export with no watermark, green screen, Blender and Godot",
     "The live stage for streams, small GIF stickers, screening links and embeds",
+    "Clean-up, acting a part again, poses, the phone camera and mouths from your voice",
+    "A series with three episodes, and short side by side clips",
 ]
 PAID = [
     "See-through video and PNG frames for your own edits",
     "Large GIF stickers with no name on them",
     "Your own VRM characters in your films",
     "Embeds without the VRtoToon line",
+    "As many series and episodes as you like",
+    "Side by side clips of you and your toon at full length, no name on them",
 ]
 PRICE = 19
 CAPS = {}

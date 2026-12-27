@@ -18,6 +18,7 @@ from . import common as C
 from . import Productions
 
 UID = re.compile(r"^t_[a-z0-9]{6,16}$")
+CAMERA = "cam"  # the "actor" of a camera take
 MAX_MOTION = 2_500_000
 MAX_AUDIO = 12_000_000
 MAX_FACE = 1_500_000
@@ -38,7 +39,10 @@ def clean_clips(clips, beat_ids):
             continue
         if off < 0 or dur <= 0 or off > 3600 or dur > 120:
             continue
-        out.append({"beat": c["beat"], "off": round(off, 3), "dur": round(dur, 3), "line": bool(c.get("line"))})
+        clip = {"beat": c["beat"], "off": round(off, 3), "dur": round(dur, 3), "line": bool(c.get("line"))}
+        if c.get("part"):  # joined from an earlier take and a part acted again (vt-fix.js)
+            clip["part"] = 1
+        out.append(clip)
     return out
 
 
@@ -52,7 +56,8 @@ def save_take(p, owner, meta, motion_json, audio, face_json=None):
         return C.fail("That take is already saved.")
     doc = p["data"] or {}
     actor = meta.get("actor")
-    if actor not in [c.get("id") for c in doc.get("cast") or []]:
+    camera = actor == CAMERA and meta.get("source") == "phone"  # a phone held as the film camera (vt-phone.js)
+    if not camera and actor not in [c.get("id") for c in doc.get("cast") or []]:
         return C.fail("That character isn't in this cast any more.")
     clips = clean_clips(meta.get("clips"), {b.get("id") for b in doc.get("beats") or []})
     if not clips:
@@ -66,6 +71,7 @@ def save_take(p, owner, meta, motion_json, audio, face_json=None):
         try:
             m = json.loads(motion_json)
             assert isinstance(m, dict) and isinstance(m.get("f"), list)
+            assert not camera or m.get("k") == 8
         except (ValueError, AssertionError):
             return C.fail("That take couldn't be read.")
         motion = anvil.BlobMedia("application/json", motion_json.encode("utf-8"), name=uid + ".json")
@@ -75,7 +81,7 @@ def save_take(p, owner, meta, motion_json, audio, face_json=None):
             return C.fail("That recording isn't an audio file we can keep.")
         if (getattr(audio, "length", 0) or len(audio.get_bytes() or b"")) > MAX_AUDIO:
             return C.fail("That recording is too long to save.")
-    source = meta.get("source") if meta.get("source") in ("vr", "desk", "voice", "ar", "cam") else "vr"
+    source = meta.get("source") if meta.get("source") in ("vr", "desk", "voice", "ar", "cam", "phone") else "vr"
     try:
         dur = min(3600.0, max(0.0, float(meta.get("dur") or 0)))
     except (TypeError, ValueError):
@@ -87,16 +93,31 @@ def save_take(p, owner, meta, motion_json, audio, face_json=None):
             return C.fail(err)
         track.pop("vm", None)
         face = anvil.BlobMedia("application/json", json.dumps(track, separators=(",", ":")).encode("utf-8"), name=uid + "-face.json")
-    t = app_tables.takes.add_row(production=p, owner=owner, uid=uid, actor=actor, source=source, clips=clips, dur=round(dur, 3), face=face,
-                                 motion=motion, audio=audio, asset="", key=C.rand_key(24), stars=0, created=C.now(), is_demo=False)
-    if meta.get("select", True):
-        sel = dict(doc.get("sel") or {})
-        for c in clips:
-            sel["%s|%s" % (c["beat"], actor)] = uid
-        doc = dict(doc)
-        doc["sel"] = sel
+    if camera and motion is None:
+        return C.fail("Nothing was recorded in that take.")
+    row = dict(uid=uid, actor=actor, source=source, clips=clips, dur=round(dur, 3), face=face, motion=motion, audio=None if camera else audio,
+               asset="", key=C.rand_key(24), stars=0, is_demo=False)
+    saved = _add(p.get_id(), owner.get_id() if owner is not None else None, row, meta.get("select", True), C.num(meta.get("clean"), 0, 100, 0))
+    if saved is None:
+        return C.fail("That take is already saved.")
+    return C.ok(take=saved[0], rev=saved[1])
+
+
+@tables.in_transaction
+def _add(pid, owner_id, row, select, clean):
+    """The take and its place in the cut, together: two devices may keep a take at the same moment."""
+    p = app_tables.productions.get_by_id(pid)
+    owner = app_tables.users.get_by_id(owner_id) if owner_id else None
+    if app_tables.takes.get(production=p, uid=row["uid"]) is not None:
+        return None
+    t = app_tables.takes.add_row(production=p, owner=owner, created=C.now(), **row)
+    if select:
+        doc = dict(p["data"] or {})
+        doc["sel"] = dict(doc.get("sel") or {}, **{"%s|%s" % (c["beat"], row["actor"]): row["uid"] for c in row["clips"]})
+        if clean:
+            doc["clean"] = dict(doc.get("clean") or {}, **{row["uid"]: clean})
         p.update(data=doc, rev=(p["rev"] or 0) + 1, updated=C.now())
-    return C.ok(take=Productions.take_dict(t), rev=p["rev"])
+    return Productions.take_dict(t), p["rev"]
 
 
 @anvil.server.callable(require_user=True)
@@ -207,8 +228,19 @@ def take_delete(pid, uid):
     t = p and app_tables.takes.get(production=p, uid=uid)
     if not t:
         return C.ok()
-    t.delete()
+    return C.ok(sel=_drop(p.get_id(), uid))
+
+
+@tables.in_transaction
+def _drop(pid, uid):
+    p = app_tables.productions.get_by_id(pid)
+    t = app_tables.takes.get(production=p, uid=uid)
+    if t is not None:
+        t.delete()
     doc = dict(p["data"] or {})
     doc["sel"] = {k: v for k, v in (doc.get("sel") or {}).items() if v != uid}
+    for k in ("clean", "mouth"):  # what was set for this take goes with it
+        if isinstance(doc.get(k), dict) and uid in doc[k]:
+            doc[k] = {a: b for a, b in doc[k].items() if a != uid}
     p.update(data=doc, rev=(p["rev"] or 0) + 1, updated=C.now())
-    return C.ok(sel=doc["sel"])
+    return doc["sel"]

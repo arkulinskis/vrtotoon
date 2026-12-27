@@ -298,6 +298,7 @@
         });
         this.near = n;
       },
+      first: function (on) { b[0].layers.set(on ? 3 : 0); },  // in the headset the ring would sit around your own eyes: only the film camera sees it
       hide: function () { g.visible = false; },
       dispose: function () { scene.remove(g); b.forEach(function (m) { m.geometry.dispose(); }); mat.dispose(); ok.dispose(); }
     };

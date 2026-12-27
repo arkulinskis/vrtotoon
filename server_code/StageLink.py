@@ -9,6 +9,8 @@ A signed-in owner can use the stage_* calls directly too (one person, one browse
 The live view (vt-live.js): the PC posts a WebRTC offer (stage_rtc_offer), the headset finds it in stage_poll and answers
 (stage_rtc_reply), the PC picks the answer up (stage_rtc_answer). Only those two descriptions pass through here; the
 picture goes straight from the headset to the PC. rtc = {id, offer, answer, at}; an offer older than RTC_TTL is ignored.
+A phone held as the film camera (#camera, vt-phone.js) pairs with the same code and the same calls, kind="cam": its offer
+waits beside the headset's in rtc["cam"], so both can be connected at once.
 """
 import datetime as dt
 import random
@@ -103,20 +105,41 @@ def stage_get(pid):
 
 
 @anvil.server.callable
-def stage_poll(pid, device=None):
-    """Every few seconds from the headset: the director's call + note, and the production's revision."""
+def stage_poll(pid, device=None, kind="stage"):
+    """Every few seconds from the headset: the director's call + note, and the production's revision. A phone camera
+    (kind="cam") only asks for its own offer: it isn't the headset, so it doesn't show up as one."""
     p, owner = access(pid)
     if p is None:
         return C.fail("This stage door is closed.")
     link = _link(p)
+    if kind == "cam":
+        return C.ok(rev=p["rev"] or 0, rtc=_pending_offer(link, "cam"))
     if link is not None:
         link.update(last_seen=C.now(), device=C.text(device, 60) or link["device"])
     return C.ok(rev=p["rev"] or 0, call=link["call"] if link else None, note=link["note"] if link else "", rtc=_pending_offer(link))
 
 
-def _rtc(link):
+def _rtc(link, kind="stage"):
     r = link["rtc"] if link is not None else None
-    return r if isinstance(r, dict) else None
+    if kind == "cam":
+        r = r.get("cam") if isinstance(r, dict) else None
+    return r if isinstance(r, dict) and r.get("id") else None
+
+
+@tables.in_transaction
+def _set_rtc(link_id, kind, r, only=None):
+    """Store one side's offer without touching the other's. only: the offer id that must still be there. True if stored."""
+    link = app_tables.stage_links.get_by_id(link_id)
+    if only is not None and (_rtc(link, kind) or {}).get("id") != only:
+        return False
+    cam = _rtc(link, "cam")
+    if kind == "cam":
+        both = dict(_rtc(link) or {}, cam=r)
+        both.pop("cam", None) if r is None else None
+    else:
+        both = dict(r or {}, **({"cam": cam} if cam else {}))
+    link["rtc"] = both or None
+    return True
 
 
 def _fresh(r):
@@ -124,9 +147,9 @@ def _fresh(r):
     return bool(t and (C.now() - t).total_seconds() < RTC_TTL)
 
 
-def _pending_offer(link):
-    """The live-view offer waiting for this headset, if any: {id, offer}."""
-    r = _rtc(link)
+def _pending_offer(link, kind="stage"):
+    """The offer waiting for this headset (or phone camera), if any: {id, offer}."""
+    r = _rtc(link, kind)
     if r and r.get("offer") and not r.get("answer") and _fresh(r):
         return {"id": r["id"], "offer": r["offer"]}
     return None
@@ -137,8 +160,9 @@ def _sdp(sdp):
 
 
 @anvil.server.callable(require_user=True)
-def stage_rtc_offer(pid, sdp):
-    """The PC wants to watch the headset: store its WebRTC offer (sdp None = stop watching)."""
+def stage_rtc_offer(pid, sdp, kind="stage"):
+    """The PC wants to watch the headset (or use a phone as the camera, kind="cam"): store its WebRTC offer (None = stop)."""
+    kind = "cam" if kind == "cam" else "stage"
     p = Productions.owned(pid)
     if p is None:
         return C.fail("Only the owner can watch this stage.")
@@ -146,41 +170,43 @@ def stage_rtc_offer(pid, sdp):
     if link is None or not link["expires"] or link["expires"] < C.now():
         return C.fail("Open the headset link first (the Headset button).")
     if sdp is None:
-        link["rtc"] = None
+        _set_rtc(link.get_id(), kind, None)
         return C.ok()
     if not _sdp(sdp):
         return C.fail("That live-view request didn't look right. Try again.")
     if C.rate_limited("stage_rtc", 40, 600):
         return C.fail("Lots of live-view tries in a few minutes. Wait a moment, then try again.")
     rid = C.rand_key(10)
-    link["rtc"] = {"id": rid, "offer": sdp, "answer": None, "at": C.iso(C.now())}
+    _set_rtc(link.get_id(), kind, {"id": rid, "offer": sdp, "answer": None, "at": C.iso(C.now())})
     return C.ok(id=rid, online=_online(link))
 
 
 @anvil.server.callable
-def stage_rtc_reply(pid, rid, sdp):
+def stage_rtc_reply(pid, rid, sdp, kind="stage"):
     """The headset answers the PC's offer (owner or a paired headset session)."""
     p, owner = access(pid)
     if p is None:
         return C.fail("This stage door is closed.")
     link = _link(p)
-    r = _rtc(link)
+    kind = "cam" if kind == "cam" else "stage"
+    r = _rtc(link, kind)
     if not r or r.get("id") != rid or not _fresh(r):
         return C.fail("The director stopped watching.")
     if not _sdp(sdp):
         return C.fail("That answer didn't look right.")
-    link["rtc"] = dict(r, answer=sdp)
+    if not _set_rtc(link.get_id(), kind, dict(r, answer=sdp), rid):
+        return C.fail("The director stopped watching.")
     return C.ok()
 
 
 @anvil.server.callable(require_user=True)
-def stage_rtc_answer(pid, rid):
+def stage_rtc_answer(pid, rid, kind="stage"):
     """The PC asks whether the headset answered offer `rid`: {answer: sdp | None, waiting: bool}."""
     p = Productions.owned(pid)
     if p is None:
         return C.fail("Only the owner can watch this stage.")
     link = _link(p)
-    r = _rtc(link)
+    r = _rtc(link, "cam" if kind == "cam" else "stage")
     if not r or r.get("id") != rid:
         return C.fail("That live view was replaced or stopped.")
     return C.ok(answer=r.get("answer"), waiting=not r.get("answer") and _fresh(r), online=_online(link))
@@ -219,7 +245,8 @@ def stage_status(pid, since=None):
 
 @anvil.server.callable(require_user=True)
 def stage_call(pid, call):
-    """The director asks the headset for the next take: {actor, from, to} (beat ids)."""
+    """The director asks the headset for the next take: {actor, from, to} (beat ids), or a short part of one:
+    {actor, part: {a, b, voice}} in film seconds."""
     p = Productions.owned(pid)
     if p is None:
         return C.fail("Only the owner can direct this stage.")
@@ -235,6 +262,12 @@ def stage_call(pid, call):
         return C.fail("Pick a character from the cast.")
     clean = {"actor": call["actor"], "from": call.get("from") if call.get("from") in beats else None,
              "to": call.get("to") if call.get("to") in beats else None, "id": C.rand_key(8), "at": C.iso(C.now())}
+    part = call.get("part")
+    if part is not None:
+        a, b = (C.num(part.get("a"), 0, 3600), C.num(part.get("b"), 0, 3600)) if isinstance(part, dict) else (None, None)
+        if a is None or b is None or not 0.3 <= b - a <= 60:
+            return C.fail("Pick a part between a third of a second and a minute.")
+        clean["part"] = {"a": a, "b": b, "voice": "new" if part.get("voice") == "new" else "keep"}
     link["call"] = clean
     return C.ok(call=clean)
 

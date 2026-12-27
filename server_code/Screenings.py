@@ -95,8 +95,8 @@ def embed_html(p, origin):
     # JSON inside a script tag: "<" is the only character that could end it
     data = json.dumps({"data": full["data"], "takes": full["takes"], "api": origin + "/_/api"}).replace("<", "\\u003c")
     credit = "" if Lifetime.unlocked(p["owner"]) and Lifetime.gate_on() else '<a href="#" data-to="%s">Made with VRtoToon</a>' % html.escape(origin + "/")
-    body = PLAYER % {"line": html.escape("%s, by %s" % (p["title"], C.name_of(p["owner"]) if p["owner"] else "VRtoToon")), "credit": credit, "watch": watch,
-                     "json": data, "scripts": "".join('<script src="_/theme/%s.js?v=%s"></script>' % (n, v) for n in ("three.min", "vt-cast", "vt-sets", "vt-film", "vt-stage", "vt-xr", "vt-face", "vt-export", "vt-ui"))}
+    body = PLAYER % {"line": html.escape("%s, by %s" % (p["title"], C.public_name(p["owner"]) if p["owner"] else "VRtoToon")), "credit": credit, "watch": watch,
+                     "json": data, "scripts": "".join('<script src="_/theme/%s.js?v=%s"></script>' % (n, v) for n in ("three.min", "vt-cast", "vt-sets", "vt-fix", "vt-film", "vt-pose", "vt-mouth", "vt-stage", "vt-xr", "vt-face", "vt-export", "vt-ui"))}
     return EMBED % {"origin": html.escape(origin), "title": html.escape(p["title"]), "v": v, "body": body}
 
 

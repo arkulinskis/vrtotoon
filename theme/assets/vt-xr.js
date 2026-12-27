@@ -162,7 +162,7 @@
     if (!p || !a || !VT.startMarks || !this._live0 || !(this.state === 'ready' || this.state === 'countdown' || (this.state === 'rec' && this._filmT() < p.a))) { this._marksOff(); return; }
     if (!this._marks) this._marks = VT.startMarks(st.scene, a.def.build.h);
     var t = this._filmT(), old = st.film.perform(a, this.actor, t, { t: t, seed: 4 }, true);
-    this._marks.set(a.root, { head: old.head, l: old.l, r: old.r }, this._live0);
+    this._marks.first(this.mode !== 'flat'); this._marks.set(a.root, { head: old.head, l: old.l, r: old.r }, this._live0);
   };
 
   /* ---- poses to snap into (vt-pose.js): eight on the keys T Y U I G H J K, on a held thumbstick, and on hand signs */
@@ -244,7 +244,7 @@
         if (self.stage.actors[self.actor]) self.stage.actors[self.actor].firstPerson(true);
         self._buildXR();
         session.addEventListener('end', function () { self._leaveXR(); });
-        self._calib = null; self._needCalib = 6;  // calibrate once the headset pose arrives (a few frames)
+        self._calib = null; self._W = null; self._needCalib = 6;  // calibrate once the headset pose arrives (a few frames)
         self._emit();
       });
     }).catch(function (e) { self._entering = false; throw e; });
@@ -309,7 +309,8 @@
     var st = this.stage, r = st.renderer, a = st.actors[this.actor];
     if (!a) return;
     var xc = r.xr.getCamera(); xc.updateMatrixWorld(true);
-    var hp = new T.Vector3(), hq = new T.Quaternion(); xc.matrixWorld.decompose(hp, hq, new T.Vector3());
+    // where the head is in the ROOM: from the second time on, the camera already stands in the moved space of the last calibration
+    var hp = new T.Vector3(), hq = new T.Quaternion(), room = xc.matrixWorld.clone(); if (this._W) room.premultiply(this._W.clone().invert()); room.decompose(hp, hq, new T.Vector3());
     if (hp.y < 0.3) {
       // an unbounded space whose origin isn't on the floor (head height reads ~0): after a second of that,
       // switch this session to its local-floor space so the world scale still comes out right
@@ -318,7 +319,7 @@
         this._unbounded = false;
         s.requestReferenceSpace('local-floor').then(function (sp) {
           if (self.session !== s) return;
-          self._baseSpace = sp; r.xr.setReferenceSpace(sp); self._needCalib = 6;
+          self._baseSpace = sp; self._W = null; r.xr.setReferenceSpace(sp); self._needCalib = 6;
         }).catch(function () {});
       }
       return false;
@@ -337,7 +338,7 @@
     var base = this._baseSpace;
     if (!base || !this.session || r.xr.getSession() !== this.session) return false;
     r.xr.setReferenceSpace(base.getOffsetReferenceSpace(new XRRigidTransform({ x: p.x, y: p.y, z: p.z, w: 1 }, { x: q.x, y: q.y, z: q.z, w: q.w })));
-    this._calib = { k: k, x: pl.x, z: pl.z, f: pl.f, eye: hp.y };
+    this._W = W; this._calib = { k: k, x: pl.x, z: pl.z, f: pl.f, eye: hp.y };
     return true;
   };
 
@@ -750,7 +751,7 @@
   };
   // keep: hand the pass to the app (it uploads it); the selection stays
   Perform.prototype.keep = function () {
-    if (this.state !== 'review' || !this.pass) return null;
+    if (this.state !== 'review' || !this.pass || !this.takes.map[this.pass.uid]) return null;  // (the recorder is still closing its file)
     var p = this.pass;
     this.takes.map[p.uid].temp = false;
     this._endReview();

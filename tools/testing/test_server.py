@@ -332,6 +332,153 @@ nasty.update(reports=0, shared=False)
 assert embed_page("embedkey01")[0] == 404 and embed_page("nothing")[0] == 404
 nasty.update(title=was[0], data=was[1], shared=was[2], share_key=was[3], reports=was[4])
 
+# ---------------------------------------------------------------------------------- round 2: poses, phone camera, series, the week, devices
+cam_pid = ok(call("production_new", "Second Unit", json.dumps(T.productions.get_by_id(pid)["data"])))["id"]
+row = T.productions.get_by_id(cam_pid)
+who, beat0 = row["data"]["cast"][0]["id"], row["data"]["beats"][0]["id"]
+CAMM = json.dumps({"fps": 30, "n": 2, "k": 8, "f": [0, 1.4, 3, 0, 0, 0, 1, 38] * 2, "m": ""})
+cmeta = {"uid": "t_camera01", "actor": "cam", "source": "phone", "dur": 2, "clips": [{"beat": beat0, "off": 0, "dur": 2, "line": False}]}
+bad(call("stage_save_pass", cam_pid, dict(cmeta, source="desk"), CAMM), "only a phone may be the camera")
+bad(call("stage_save_pass", cam_pid, cmeta, MOTION), "an actor's movements are not a camera's")
+bad(call("stage_save_pass", cam_pid, cmeta, None), "a camera take needs its movement")
+t = ok(call("stage_save_pass", cam_pid, cmeta, CAMM))["take"]
+assert t["actor"] == "cam" and row["data"]["sel"][beat0 + "|cam"] == "t_camera01"
+bad(call("stage_save_pass", cam_pid, cmeta, CAMM), "the same take twice")
+part = {"uid": "t_partredo1", "actor": who, "source": "desk", "dur": 2, "clean": 45, "clips": [{"beat": beat0, "off": 0, "dur": 2, "line": True, "part": 1}]}
+t = ok(call("stage_save_pass", cam_pid, part, MOTION))["take"]
+assert t["clips"][0]["part"] == 1 and row["data"]["clean"] == {"t_partredo1": 45}
+# the document's newer parts: kept when right, dropped when not
+d = json.loads(json.dumps(row["data"]))
+POSE = {"id": "p_heroic1", "name": "Mine", "emoji": "\u2b50", "hp": [0, 0.01, 0], "hq": [0, 0, 0, 1], "l": None, "r": {"a": "head", "p": [0.4, 0.1, 0.6], "q": [0, 0, 0, 1], "c": [0, 0.5, 1, 1]}, "evil": "<b>"}
+d.update(poses={"p_heroic1": POSE, "p_broken1": dict(POSE, id="p_broken1", hq=[0, 0, 0, 9])}, mouth={"t_partredo1": [0, 0, 12, 3, 40, 0], "t_x": [50, 1, 2, 3], "t_y": [0, 44]},
+         clean={"t_partredo1": 60, "t_camera01": "lots", "t_z": 900}, lang="de", series={"id": "x", "name": "Forged", "ep": 9})
+ok(call("production_save", cam_pid, json.dumps(d)))
+sd = row["data"]
+assert list(sd["poses"]) == ["p_heroic1"] and "evil" not in sd["poses"]["p_heroic1"] and sd["mouth"] == {"t_partredo1": [0, 0, 12, 3, 40, 0]}, sd["mouth"]
+assert sd["clean"] == {"t_partredo1": 60} and "lang" not in sd and "series" not in sd, "episode numbers come from the server only"
+ok(call("take_delete", cam_pid, "t_partredo1"))
+assert sd is not row["data"] and row["data"]["clean"] == {} and row["data"]["mouth"] == {}, "a deleted take takes its settings along"
+# a phone and a headset hold their own offers side by side
+code = ok(call("stage_link", cam_pid))["code"]
+V = "v=0 test"
+o1, o2 = ok(call("stage_rtc_offer", cam_pid, V))["id"], ok(call("stage_rtc_offer", cam_pid, V + " cam", "cam"))["id"]
+as_user(None)
+bad(call("stage_poll", cam_pid, "phone", "cam"), "a stranger's phone")
+bad(call("stage_rtc_reply", cam_pid, o2, V, "cam"))
+ok(call("stage_join", code))
+assert ok(call("stage_poll", cam_pid, "x", "cam"))["rtc"]["id"] == o2 and ok(call("stage_poll", cam_pid, "Quest"))["rtc"]["id"] == o1
+ok(call("stage_rtc_reply", cam_pid, o2, V + " answer", "cam"))
+bad(call("stage_rtc_reply", cam_pid, "other", V, "cam"))
+ok(call("pose_save", POSE, 3, cam_pid)), "a paired headset keeps poses for the owner"
+assert ok(call("pose_list", cam_pid))["poses"][0]["slot"] == 3
+bad(call("pose_list", demo["id"])), bad(call("pose_save", POSE, 1, demo["id"])), bad(call("pose_list"))
+as_user(ana)
+assert ok(call("stage_rtc_answer", cam_pid, o2, "cam"))["answer"] == V + " answer" and ok(call("stage_rtc_answer", cam_pid, o1))["waiting"]
+ok(call("stage_rtc_offer", cam_pid, None, "cam"))
+assert ok(call("stage_rtc_answer", cam_pid, o1))["waiting"], "ending the phone leaves the headset's view"
+bad(call("stage_rtc_answer", cam_pid, o2, "cam"))
+assert ok(call("stage_call", cam_pid, {"actor": who, "part": {"a": 1, "b": 5, "voice": "new"}}))["call"]["part"] == {"a": 1.0, "b": 5.0, "voice": "new"}
+for p_ in ({"a": 1, "b": 1.1}, {"a": 0, "b": 99}, {"a": "1", "b": 5}, "x", {"a": float("nan"), "b": 5}):
+    bad(call("stage_call", cam_pid, {"actor": who, "part": p_}))
+
+# poses: checked, eight keys, one pose per key, nobody else's
+assert [p_["id"] for p_ in ok(call("pose_list"))["poses"]] == ["p_heroic1"]
+two = ok(call("pose_save", dict(POSE, id="p_second22", name="  Two  "), 3))["poses"]
+assert {p_["id"]: p_["slot"] for p_ in two} == {"p_heroic1": 0, "p_second22": 3} and two[1]["name"] == "Two"
+assert ok(call("pose_save", dict(POSE, id="p_second22", name="Again")))["poses"][1]["slot"] == 3, "no slot named: it keeps its key"
+for wrong in (None, {}, dict(POSE, id="hero"), dict(POSE, hq=[1, 1, 1, 1]), dict(POSE, hp=[0, "1", 0]), dict(POSE, r=dict(POSE["r"], a="foot")), dict(POSE, r=dict(POSE["r"], p=[0, 0, 99])), dict(POSE, hp=[0, float("inf"), 0])):
+    bad(call("pose_save", wrong))
+bad(call("pose_save", POSE, 9)), bad(call("pose_save", POSE, "1"))
+as_user(bob)
+assert ok(call("pose_list"))["poses"] == [] and ok(call("pose_delete", "p_heroic1"))["poses"] == []
+as_user(ana)
+assert len(ok(call("pose_delete", "p_heroic1"))["poses"]) == 1
+
+# a series: episode two starts from episode one, which stays as it was
+one_before = json.dumps(row["data"], sort_keys=True), row["rev"], row["title"]
+as_user(bob)
+bad(call("series_episode", cam_pid)), bad(call("series_info", cam_pid)), bad(call("series_rename", cam_pid, "Mine now"))
+as_user(None)
+assert denied("series_episode", cam_pid) and denied("series_info", cam_pid) and denied("series_rename", cam_pid, "x") and denied("pose_delete", "x")
+as_user(ana)
+assert ok(call("series_info", cam_pid))["series"] is None
+bad(call("series_rename", cam_pid, "Not a series yet"))
+e2 = ok(call("series_episode", cam_pid, "Harbour Lights", "The Second Night"))
+q = T.productions.get_by_id(e2["id"])
+assert (json.dumps(row["data"], sort_keys=True), row["rev"], row["title"]) == one_before, "episode one is untouched"
+for k in ("set", "look", "music", "cast", "custom", "poses"):
+    assert q["data"].get(k) == row["data"].get(k), k
+assert q["data"]["series"]["ep"] == 2 and q["title"] == "The Second Night" and q["data"]["sel"] == {} and len(q["data"]["beats"]) == 1 and not q["shared"]
+e3 = ok(call("series_episode", e2["id"]))
+assert e3["ep"] == 3 and e3["name"] == "Harbour Lights" and T.productions.get_by_id(e3["id"])["title"] == "Harbour Lights 3"
+ok(call("production_save", e2["id"], json.dumps(dict(q["data"], series={"id": "x", "name": "Forged", "ep": 1}))))
+assert q["data"]["series"]["name"] == "Harbour Lights" and q["data"]["series"]["ep"] == 2, "a page can't renumber an episode"
+ok(call("series_rename", cam_pid, "Harbour Nights"))
+assert q["data"]["series"]["name"] == "Harbour Nights" and json.dumps(row["data"], sort_keys=True) == one_before[0]
+eps = {p_["id"]: p_["series"] for p_ in call("lot_home")["productions"]}
+assert eps[cam_pid]["ep"] == 1 and eps[e3["id"]]["ep"] == 3 and eps[pid] is None
+anvil.secrets.SECRETS["stripe_secret_key"] = "sk_test_123"
+assert bad(call("series_episode", cam_pid))["locked"], "a fourth episode needs lifetime access once payments are on"
+assert bad(call("series_episode", pid))["locked"], "so does a second series"
+del anvil.secrets.SECRETS["stripe_secret_key"]
+assert ok(call("series_episode", cam_pid))["ep"] == 4
+cp = T.productions.get_by_id(ok(call("production_copy", e2["id"]))["id"])
+assert "series" not in cp["data"], "a copy is not another episode"
+ok(call("production_delete", e3["id"]))
+assert [m["ep"] for m in T.series.search()[0]["members"]] == [1, 2, 4], "a deleted episode leaves, the numbers stay"
+
+# the weekly scene: by date, the same for everyone, films only when shared
+W = M["Weekly"]
+assert W.scene(dt.date(2026, 12, 28))["title"] == M["weekly_lines"].LINES[0][0] and W.scene(dt.date(2027, 1, 3))["week"] == "2026-W53"
+assert W.scene(dt.date(2027, 1, 4))["title"] == M["weekly_lines"].LINES[1][0] and len({W.scene(dt.date(2026, 12, 28) + dt.timedelta(days=7 * i))["title"] for i in range(26)}) == 26
+as_user(None)
+wk = call("weekly_get")
+assert wk["films"] == [] and wk["mine"] is None and 45 <= sum(len(x["text"].split()) for x in wk["scene"]["lines"]) + 5
+as_user(ana)
+w1 = ok(call("production_new", "My umbrella", json.dumps(row["data"]), wk["scene"]["week"]))["id"]
+assert call("weekly_get")["mine"]["id"] == w1 and call("weekly_get")["films"] == [], "a private picture is in nobody's list"
+ok(call("production_share", w1, True))
+as_user(None)
+f1 = call("weekly_get")["films"]
+assert [x["id"] for x in f1] == [w1] and f1[0]["owner"] == "Ana"
+T.productions.get_by_id(w1)["reports"] = 3
+assert call("weekly_get")["films"] == [], "three reports take it out here too"
+T.productions.get_by_id(w1)["reports"] = 0
+as_user(ana)
+old = ok(call("production_new", "Too late", json.dumps(row["data"]), "2020-W01"))["id"]
+assert T.productions.get_by_id(old)["week"] == "", "an old week is over"
+
+# names others see are typed ones, never made from an address
+assert M["common"].public_name(T.users.add_row(email="secret.person@example.com", enabled=True, signed_up=now)) == M["common"].NAMELESS
+
+# the device list says nothing it doesn't know
+as_user(None)
+dl = call("device_list")["devices"]
+assert len(dl) >= 8 and not any(x["tested"] for x in dl)
+R = {"device": "Meta Quest 3", "browser": "Meta Quest Browser 39", "kind": "headset", "fps": 72, "tests": {"webxr": "ok", "head": "ok", "hands": "skip", "made_up": "ok", "mic": "great"}, "notes": "from my sofa"}
+bad(call("device_report", R)), bad(call("device_report", R, demo["id"]))
+assert denied("admin_devices") and denied("admin_device_decide", "x", "ok")
+as_user(ana)
+assert denied("admin_devices") and denied("admin_device_decide", "x", "ok")
+for wrong in (None, {}, dict(R, tests=[]), dict(R, tests={"x": "ok"}), dict(R, device=""), dict(R, kind="fridge")):
+    bad(call("device_report", wrong))
+ok(call("device_report", R))
+assert not any(x["tested"] for x in call("device_list")["devices"]), "sent is not confirmed"
+as_user(admin)
+ad = call("admin_devices")
+assert ad["waiting"] == 1 and ad["reports"][0]["tests"] == {"webxr": "ok", "head": "ok", "hands": "skip"}
+bad(call("admin_device_decide", ad["reports"][0]["id"], "maybe")), bad(call("admin_device_decide", "nope", "ok"))
+assert call("admin_device_decide", ad["reports"][0]["id"], "ok")["waiting"] == 0
+as_user(None)
+q3 = [x for x in call("device_list")["devices"] if x["device"] == "Meta Quest 3"][0]
+assert q3["tested"] and q3["fps"] == 72 and "notes" not in q3 and "Ana" not in json.dumps(q3)
+as_user(admin)
+call("admin_device_decide", ad["reports"][0]["id"], "delete")
+as_user(ana)
+for x in [p_["id"] for p_ in call("lot_home")["productions"] if p_["id"] != pid]:
+    ok(call("production_delete", x))
+assert not T.series.search(), "the last episode takes the series along"
+
 # ---------------------------------------------------------------------------------- wardrobe
 as_user(ana)
 v = {"base": "max", "name": "Mine", "vrm": {"id": "0123456789abcdef", "name": "Mine", "url": "https://evil"}}
@@ -415,7 +562,8 @@ assert M["common"].name_of(GoneRow()) == "Someone"
 # ---------------------------------------------------------------------------------- every callable is covered by a permission check
 # A callable that changes data without require_user / a C.require_* check is a security hole. List the public ones here.
 PUBLIC = {"log_client_error", "session_ping", "get_me", "submit_feedback", "legal_state", "legal_accept", "premieres_list", "screen_get", "screen_report",
-          "production_get", "stage_join", "stage_get", "stage_poll", "stage_save_pass", "stage_rtc_reply", "lifetime_status", "lifetime_confirm",}
+          "production_get", "stage_join", "stage_get", "stage_poll", "stage_save_pass", "stage_rtc_reply", "lifetime_status", "lifetime_confirm",
+          "weekly_get", "device_list", "device_report", "pose_list", "pose_save"}  # the last three check sign-in or a stage door themselves
 for name, (f, need) in sorted(anvil.server.CALLABLES.items()):
     if name in PUBLIC:
         continue

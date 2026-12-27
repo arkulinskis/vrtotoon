@@ -82,12 +82,34 @@ def name_of(user):
         return "Someone"
 
 
+NAMELESS = "A VRtoToon maker"
+
+
+def public_name(user):
+    """The name OTHER people see: only one the person typed. Never made from their email address."""
+    if user is None:
+        return NAMELESS
+    try:
+        return text(user["display_name"], 60) or NAMELESS
+    except tables.RowDeleted:
+        return NAMELESS
+
+
+def num(v, lo, hi, digits=3):
+    """A finite number from the browser inside lo..hi, or None (never a bool, a string, NaN or infinity)."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or v != v or v in (float("inf"), float("-inf")) or v < lo or v > hi:
+        return None
+    return round(float(v), digits)
+
+
 def row_by_id(table, row_id):
     """get_by_id that returns None for a missing or malformed id (ids come from the browser)."""
     if not isinstance(row_id, str) or not row_id:
         return None
     try:
         return table.get_by_id(row_id)
+    except tables.TransactionConflict:  # inside a transaction: Anvil runs it again, the row is not "missing"
+        raise
     except Exception:
         return None
 
