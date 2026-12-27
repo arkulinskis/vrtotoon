@@ -1,0 +1,19 @@
+<div class="ui sbs">
+  <h2 class="dlg-h">You beside your toon</h2>
+  <p>The film of you is only in this browser, for 30 days. The video is made here and goes to your downloads, nowhere else.</p>
+  <video class="sbs-video" controls playsinline anvil:dom-node="preview" aria-label="Your side by side clip"></video>
+  <label class="ui-field"><span>Shape</span><anvil-component type="DropDown" name="shape_dd"></anvil-component></label>
+  <anvil-component type="VRtoToon.Components.Slider" name="nudge_slider" prop:label="Film of you, seconds earlier or later" prop:min_value="-0.4" prop:max_value="0.4" prop:step="0.02" prop:value="0" prop:fmt="plain"></anvil-component>
+  <div class="ex-progress" anvil:name="progress"><div class="ex-bar" anvil:dom-node="bar"></div></div>
+  <anvil-component type="Label" name="say" prop:role='["fine-print"]'></anvil-component>
+  <anvil-component type="Label" name="limit_label" prop:role='["fine-print"]'></anvil-component>
+  <div class="ui-row">
+    <anvil-component type="Button" name="make_button" prop:text="Make the video" prop:role='["btn", "btn-primary", "ic-film"]'></anvil-component>
+    <anvil-component type="Button" name="save_button" prop:text="Download" prop:role='["btn", "ic-download"]'></anvil-component>
+    <anvil-component type="Button" name="offer_button" prop:text="Lifetime access" prop:role='["btn", "btn-ghost", "ic-star"]'></anvil-component>
+  </div>
+  <div class="ui-row between">
+    <anvil-component type="Button" name="delete_button" prop:text="Delete the film of me" prop:role='["btn", "btn-sm", "btn-ghost", "ic-trash"]'></anvil-component>
+    <anvil-component type="Button" name="close_button" prop:text="Close" prop:role='["btn"]'></anvil-component>
+  </div>
+</div>

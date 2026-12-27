@@ -1,0 +1,65 @@
+<anvil-form layout="VRtoToon.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="page-fix">
+      <div class="ui-wrap" anvil:name="closed">
+        <div class="ui-empty"><i class="ic ic-film"></i><h3>Nothing on the table</h3><anvil-component type="Label" name="closed_label"></anvil-component><p><a href="#home">Back to the Lot</a></p></div>
+      </div>
+      <div class="vtr" anvil:name="table">
+        <div class="vtr-top">
+          <a class="ui-btn ghost sm" anvil:name="back_link" href="#home"><i class="ic ic-back"></i>Takes</a>
+          <anvil-component type="Label" name="title_label" prop:role='["vtr-title"]'></anvil-component>
+          <anvil-component type="Label" name="status_label" prop:role='["ed-status"]'></anvil-component>
+          <span class="ui-spacer"></span>
+          <anvil-component type="Button" name="undo_button" prop:text="Undo" prop:enabled="false" prop:role='["btn", "btn-sm", "btn-ghost", "ic-undo"]'></anvil-component>
+        </div>
+        <anvil-component type="Label" name="sandbox_label" prop:text="A sandbox: try everything, nothing is saved." prop:visible="false" prop:role='["vtr-say"]'></anvil-component>
+        <anvil-component type="Label" name="not_used_label" prop:text="This take was not in the cut. It is on the table in its own place, and stays there once something is saved." prop:visible="false" prop:role='["vtr-say"]'></anvil-component>
+        <div class="vtr-screen"><div class="vtr-mount" anvil:dom-node="screen"></div>
+          <div class="vtr-over">
+            <anvil-component type="Button" name="play_button" prop:text="Play this part" prop:role='["btn", "ic-play"]'></anvil-component>
+            <anvil-component type="Button" name="view_button" prop:text="Film camera" prop:role='["btn", "btn-sm", "btn-glass", "ic-camera"]'></anvil-component>
+          </div>
+        </div>
+        <div class="vtr-lane" anvil:dom-node="strip"></div>
+        <div class="vtr-tools">
+          <div class="vtr-part">
+            <div class="ui-row">
+              <anvil-component type="Label" name="part_label" prop:role='["strong"]'></anvil-component>
+              <anvil-component type="Button" name="around_button" prop:text="4 s around the playhead" prop:role='["btn", "btn-sm", "btn-ghost"]'></anvil-component>
+              <anvil-component type="Button" name="zoom_out_button" prop:text="Zoom out" prop:role='["btn", "btn-sm", "btn-icon", "btn-ghost", "ic-minus"]'></anvil-component>
+              <anvil-component type="Button" name="zoom_in_button" prop:text="Zoom in" prop:role='["btn", "btn-sm", "btn-icon", "btn-ghost", "ic-plus"]'></anvil-component>
+            </div>
+            <div class="ui-row">
+              <anvil-component type="Button" name="redo_button" prop:text="Act this part again" prop:role='["btn", "btn-lg", "btn-primary", "ic-clapper"]'></anvil-component>
+              <anvil-component type="Button" name="send_button" prop:text="Send it to the headset" prop:visible="false" prop:role='["btn", "btn-lg", "ic-vr"]'></anvil-component>
+            </div>
+            <p class="small muted">The film plays you into it, counts you in, and joins the new part to the old take. The old take stays.</p>
+          </div>
+          <div class="vtr-steady" anvil:name="steady_box">
+            <anvil-component type="VRtoToon.Components.Slider" name="clean_slider" prop:label="Steady the movement" prop:min_value="0" prop:max_value="1" prop:step="0.01" prop:value="0"></anvil-component>
+            <anvil-component type="Label" name="clean_note" prop:role='["fine-print"]'></anvil-component>
+            <button type="button" class="ui-btn sm" anvil:dom-node="raw"><i class="ic ic-eye"></i>Hold to see it as recorded</button>
+          </div>
+          <div class="vtr-mouth" anvil:name="mouth_box">
+            <div class="ui-row">
+              <anvil-component type="Button" name="hear_button" prop:text="Make the mouth from the voice" prop:role='["btn", "btn-sm", "ic-mic"]'></anvil-component>
+              <anvil-component type="DropDown" name="lang_dd" prop:role='["vtr-lang"]'></anvil-component>
+              <anvil-component type="Button" name="auto_button" prop:text="Drop my corrections" prop:role='["btn", "btn-sm", "btn-ghost"]'></anvil-component>
+            </div>
+            <anvil-component type="Label" name="mouth_note" prop:role='["fine-print"]'></anvil-component>
+            <div anvil:name="palette_box">
+              <div class="vtr-palette" role="group" aria-label="Mouth shape" anvil:dom-node="palette"></div>
+              <div class="ui-row">
+                <anvil-component type="Button" name="before_button" prop:text="Shape before" prop:role='["btn", "btn-sm", "btn-ghost", "ic-back"]'></anvil-component>
+                <anvil-component type="Button" name="after_button" prop:text="Shape after" prop:role='["btn", "btn-sm", "btn-ghost", "ic-arrow"]'></anvil-component>
+                <anvil-component type="Button" name="add_shape_button" prop:text="Add one at the playhead" prop:role='["btn", "btn-sm", "btn-ghost", "ic-plus"]'></anvil-component>
+                <anvil-component type="Button" name="drop_shape_button" prop:text="Remove this one" prop:role='["btn", "btn-sm", "btn-ghost", "ic-trash"]'></anvil-component>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <anvil-component type="Timer" name="save_timer" prop:interval="0"></anvil-component>
+    </div>
+  </anvil-block>
+</anvil-form>

@@ -1,0 +1,31 @@
+<anvil-form layout="VRtoToon.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap page-devices">
+      <div class="dv-head">
+        <h1>Does it work on yours?</h1>
+        <anvil-component type="Label" name="sum_label" prop:role='["dv-sum"]'></anvil-component>
+      </div>
+      <div class="nd-split dv-split">
+        <section class="dv-check">
+          <h2>Check this device</h2>
+          <anvil-component type="Label" name="this_label" prop:role='["strong"]'></anvil-component>
+          <p>In a headset, open this page in its browser and start in VR: it leads you through head, controllers, hands, sound, recording and saving in about a minute.</p>
+          <div class="ui-row">
+            <anvil-component type="Button" name="vr_button" prop:text="Check it in VR" prop:role='["btn", "btn-lg", "btn-primary", "ic-vr"]'></anvil-component>
+            <anvil-component type="Button" name="quick_button" prop:text="Check without VR" prop:role='["btn"]'></anvil-component>
+          </div>
+          <anvil-component type="Label" name="say_label" prop:role='["vtr-say"]'></anvil-component>
+          <div class="dv-mount" anvil:dom-node="mount"></div>
+          <anvil-component type="RepeatingPanel" name="test_panel" prop:item_template="VRtoToon.Items.CheckRow" prop:role='["dv-tests"]'></anvil-component>
+          <anvil-component type="TextBox" name="note_box" prop:placeholder="Anything odd? (optional)"></anvil-component>
+          <anvil-component type="Button" name="send_button" prop:text="Send this result" prop:role='["btn", "btn-primary", "ic-check"]'></anvil-component>
+          <p class="small muted">Sent: the device and browser name, these ticks, the frame rate and your note. Shown to others without your name or note.</p>
+        </section>
+        <section>
+          <h2>Tested so far</h2>
+          <anvil-component type="RepeatingPanel" name="device_panel" prop:item_template="VRtoToon.Items.DeviceRow" prop:role='["nd-rows"]'></anvil-component>
+        </section>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

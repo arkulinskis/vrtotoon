@@ -172,7 +172,11 @@ def production_get(pid):
     p, can_edit = readable(pid, me)
     if p is None:
         return C.fail("This picture is private, or it no longer exists.")
-    return C.ok(production=full(p, can_edit, me))
+    out = full(p, can_edit, me)
+    if can_edit:
+        from . import Series
+        out["series"] = Series.lookup(p["owner"]).get(pid)  # episode one doesn't carry its number itself
+    return C.ok(production=out)
 
 
 def merge_sel(p, doc, synced_at):
@@ -209,7 +213,7 @@ def production_save(pid, data_json, synced_at=None):
 @tables.in_transaction
 def _store(pid, doc, synced_at):
     """In a transaction: a take kept in the headset at the same moment must not lose its place in the cut."""
-    p = app_tables.productions.get_by_id(pid)
+    p = C.fresh(app_tables.productions, pid)
     doc = merge_sel(p, doc, synced_at)
     old = (p["data"] or {}).get("series")
     if isinstance(old, dict):  # which episode this is belongs to the server (Series.py)

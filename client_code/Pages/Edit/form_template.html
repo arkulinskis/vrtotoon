@@ -100,6 +100,9 @@
                 <anvil-component type="RepeatingPanel" name="emo_panel" prop:item_template="VRtoToon.Items.Chip" prop:role='["chip-row", "chip-wrap", "chip-small"]'></anvil-component></div>
               <div class="ed-block"><b class="small">Gesture at the playhead</b>
                 <anvil-component type="RepeatingPanel" name="gest_panel" prop:item_template="VRtoToon.Items.Chip" prop:role='["chip-row", "chip-wrap", "chip-small"]'></anvil-component></div>
+              <div class="ed-block"><b class="small">Hold a pose at the playhead</b>
+                <div class="ui-row vtr-hold"><anvil-component type="DropDown" name="pose_dd"></anvil-component><anvil-component type="DropDown" name="pose_len_dd"></anvil-component>
+                  <anvil-component type="Button" name="pose_button" prop:text="Set" prop:role='["btn", "btn-sm", "ic-star"]'></anvil-component></div></div>
               <div class="ed-block"><b class="small">Walks: drag the character on the stage</b>
                 <div class="ed-grid2">
                   <label class="ui-field"><span>How</span><anvil-component type="DropDown" name="style_dd"></anvil-component></label>
@@ -121,13 +124,19 @@
                 <anvil-component type="Button" name="auto_button" prop:text="Auto-direct" prop:role='["btn", "btn-sm", "btn-primary", "ic-wand"]'></anvil-component>
                 <anvil-component type="Button" name="add_shot_button" prop:text="Shot at the playhead" prop:role='["btn", "btn-sm", "ic-camera"]'></anvil-component>
               </div>
+              <div class="vtr-phoneline">
+                <anvil-component type="Button" name="phone_button" prop:text="Film it with my phone" prop:role='["btn", "btn-sm", "ic-camera"]' prop:tooltip="Turn your phone and the film camera turns with it"></anvil-component>
+                <anvil-component type="Label" name="phone_note" prop:role='["fine-print"]'></anvil-component>
+                <anvil-component type="Button" name="drop_phone_button" prop:text="Back to the shots" prop:role='["btn", "btn-sm", "btn-ghost", "ic-undo"]'></anvil-component>
+                <anvil-component type="VRtoToon.Components.PhoneCamera" name="phone_camera"></anvil-component>
+              </div>
               <anvil-component type="RepeatingPanel" name="shot_panel" prop:item_template="VRtoToon.Items.ShotRow" prop:role='["shot-list"]'></anvil-component>
               <div class="ed-block"><b class="small">Sound effect at the playhead</b>
                 <div class="ui-row"><anvil-component type="DropDown" name="sfx_dd"></anvil-component>
                   <anvil-component type="Button" name="sfx_button" prop:text="Add" prop:role='["btn", "btn-sm", "ic-volume"]'></anvil-component></div></div>
             </div>
             <div class="ed-part" anvil:name="part_takes">
-              <p class="small muted">Every pass you keep. The ones "in the cut" are playing. Use swaps a whole take back in; pick single lines from the stage. <b>Face</b> replays a take in front of your webcam so you can act its face.</p>
+              <p class="small muted">Every pass you keep. The ones "in the cut" are playing. Use swaps a whole take back in; pick single lines from the stage. <b>Fix</b> steadies the hands, acts a few seconds again and corrects the mouth. <b>Face</b> replays a take in front of your webcam so you can act its face.</p>
               <anvil-component type="RepeatingPanel" name="take_panel" prop:item_template="VRtoToon.Items.TakeRow" prop:role='["take-list"]'></anvil-component>
               <div class="ui-empty" anvil:name="no_takes"><i class="ic ic-mic"></i><h3>Nothing recorded yet</h3><p>Perform a role from the Cast tab, or use Record line in the Script tab.</p></div>
             </div>
@@ -153,6 +162,9 @@
               <div class="ui-row ed-part-tools">
                 <anvil-component type="Button" name="poster_button" prop:text="Use this frame as the poster" prop:role='["btn", "btn-sm", "ic-image"]'></anvil-component>
               </div>
+              <div class="ed-block" anvil:name="episode_box"><b class="small">Series</b>
+                <anvil-component type="Label" name="episode_note" prop:role='["fine-print"]'></anvil-component>
+                <anvil-component type="Button" name="episode_button" prop:text="Make the next episode" prop:role='["btn", "btn-sm", "ic-film"]'></anvil-component></div>
             </div>
           </div>
         </div>

@@ -1,0 +1,12 @@
+<div class="ui ep-new">
+  <anvil-component type="Label" name="heading" prop:role='["dlg-h"]'></anvil-component>
+  <p>Same set, cast, look, music and poses, with an empty script. This picture stays exactly as it is.</p>
+  <anvil-component type="Label" name="list_label" prop:role='["ep-list"]'></anvil-component>
+  <label class="ui-field"><span>Name of the series</span><anvil-component type="TextBox" name="name_box"></anvil-component></label>
+  <label class="ui-field"><span>Title of the episode <em>(optional)</em></span><anvil-component type="TextBox" name="title_box" prop:placeholder="The one with the ladder"></anvil-component></label>
+  <anvil-component type="Label" name="blocked" prop:role='["fine-print"]'></anvil-component>
+  <div class="ui-row end">
+    <anvil-component type="Button" name="close_button" prop:text="Not now" prop:role='["btn", "btn-ghost"]'></anvil-component>
+    <anvil-component type="Button" name="make_button" prop:text="Make the episode" prop:role='["btn", "btn-primary", "ic-film"]'></anvil-component>
+  </div>
+</div>

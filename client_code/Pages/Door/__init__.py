@@ -11,11 +11,16 @@ LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ"
 
 class Door(DoorTemplate):
     """#door: the stage door keypad for headsets. Big letter keys (no I, L or O), typing works too. Four letters open the
-    picture's stage in this browser for 12 hours (stage_join), then go to #stage/<id>."""
+    picture's stage in this browser for 12 hours (stage_join), then go to #stage/<id>, or with #door/cam to #camera/<id>: a phone as the film camera."""
 
     def __init__(self, args=(), **properties):
         super().__init__(**properties)
         self.code = ""
+        self.cam = bool(args) and args[0] == "cam"  # this device becomes the film camera (#camera) instead of the stage
+        self.lead.text = ("On your computer: Camera, Film it with my phone. Type the four letters it shows." if self.cam
+                          else "On your computer, open a picture and press Headset. Type the four letters it shows.")
+        self.cam_link.visible = not self.cam
+        self.stage_link.visible = self.cam
         self.keys_panel.items = [{"key": c, "label": c} for c in LETTERS] + [{"key": "back", "label": "⌫"}]
         self.keys_panel.add_event_handler("x-key", self._press)
         self.lot_link.visible = bool(state.me())
@@ -49,7 +54,7 @@ class Door(DoorTemplate):
             r = anvil.server.call("stage_join", self.code)
             if r.get("ok"):
                 state.toast("Welcome to the set of %s" % r["title"], "ok")
-                router.go("stage", r["pid"])
+                router.go("camera" if self.cam else "stage", r["pid"])
             else:
                 self.message.text, self.message.visible = r.get("error") or "That code didn't work.", True
                 self.code = ""

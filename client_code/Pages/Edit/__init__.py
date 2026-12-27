@@ -10,6 +10,7 @@ from ... import router, state, vt
 
 TABS = ["script", "cast", "direct", "camera", "takes", "look"]
 VOLS = [("Off", 0.0), ("Quiet", 0.12), ("Soft", 0.2), ("Medium", 0.32), ("Loud", 0.5)]
+POSE_LENS = [("for 1 second", 1.0), ("for 2 seconds", 2.0), ("for 3 seconds", 3.0), ("for 5 seconds", 5.0), ("for 8 seconds", 8.0)]
 FACES = [("Towards whoever they talk to", ""), ("The camera", "front"), ("Screen right", 90), ("Screen left", -90), ("Away (upstage)", 180)]
 
 
@@ -68,6 +69,8 @@ class Edit(EditTemplate):
         self.stage_view.add_event_handler("place", self._stage_place)
         self.timeline_view.add_event_handler("select", self._tl_select)
         self.live_monitor.add_event_handler("closed", self._live_closed)
+        self.phone_camera.add_event_handler("closed", self._phone_closed)
+        self.phone_camera.add_event_handler("kept", self._phone_kept)
 
     def _live_closed(self, **event_args):
         self.watch_button.visible = bool((getattr(self, "link_status", None) or {}).get("online"))
@@ -95,6 +98,7 @@ class Edit(EditTemplate):
             self._start_link()
 
     def leave(self):
+        self.phone_camera.stop()
         if self.save_timer.interval:
             self._save()
         self.link_timer.interval = 0
@@ -121,6 +125,12 @@ class Edit(EditTemplate):
         self.grade_dd.items = [(g["label"] + " · " + g["note"], g["id"]) for g in vt.grades()]
         self.music_dd.items = [(m["label"], m["id"]) for m in vt.music()]
         self.vol_dd.items = VOLS
+        r = anvil.server.call_s("pose_list") if state.me() else {}
+        self.poses = r.get("poses") or []
+        self.pose_dd.items = vt.pose_list(self.poses)
+        self.pose_dd.selected_value = self.pose_dd.items[0][1]
+        self.pose_len_dd.items = POSE_LENS
+        self.pose_len_dd.selected_value = 2.0
 
     # ------------------------------------------------------------------ the document changed (anywhere: panels, stage, timeline)
     def _changed(self, what=None, *args):
@@ -383,6 +393,17 @@ class Edit(EditTemplate):
             return
         self.doc.addKey("act", {"actor": self.actor, "beat": a["beat"], "at": a["at"], "act": chip_id})
 
+    @handle("pose_button", "click")
+    def pose_button_click(self, **event_args):
+        """Hold a pose at the playhead (vt-pose.js); your own poses are copied into the picture, so it stays complete."""
+        a = self._at()
+        if not self.actor or a["beat"] is None:
+            state.toast("Add a line first: poses hang on the script.", "error")
+            return
+        pid = self.pose_dd.selected_value
+        own = [p["def"] for p in self.poses if p["id"] == pid]
+        vt.VT.ed.addPose(self.doc, self.actor, a["beat"], a["at"], pid, self.pose_len_dd.selected_value, json.dumps(own[0]) if own else None)
+
     @handle("look_button", "click")
     def look_button_click(self, **event_args):
         a = self._at()
@@ -454,7 +475,12 @@ class Edit(EditTemplate):
         for name, dd in dds.items():
             dd.visible = name in show
         self.sel_emo_dd.items = self.emos
-        self.sel_act_dd.items = self.gests
+        self.sel_act_dd.items = self.gests + [(n, "pose:" + i) for n, i in self.pose_dd.items]
+        if k == "act" and str(info.get("act")).startswith("pose:"):
+            names["act"] = "Pose"
+            if info["act"] not in [v for _, v in self.sel_act_dd.items]:
+                self.sel_act_dd.items = self.sel_act_dd.items + [("A pose of this picture", info["act"])]
+            self.sel_title.text = "Pose%s at %s, %.1f s" % (who, info["time"], info.get("len") or 2)
         self.sel_style_dd.items = self.style_items
         self.sel_face_dd.items = self.face_dd.items
         self.sel_look_dd.items = self.look_dd.items
@@ -535,6 +561,28 @@ class Edit(EditTemplate):
         for r in rows:
             r.update(types=self.shot_types, cast=self.cast_short, moves=self.move_items, picked=r["id"] == picked)
         self.shot_panel.items = rows
+        spans = vt.rows(vt.VT.ed.camSpans(self.doc, self.takes))
+        self.phone_note.visible = self.drop_phone_button.visible = bool(spans)
+        self.phone_note.text = "Your phone's camera plays from %s, instead of the shots." % ", ".join("%s to %s" % (s["from"], s["to"]) for s in spans)
+
+    @handle("phone_button", "click")
+    def phone_button_click(self, **event_args):
+        if not self.can_edit:
+            state.toast("Make your own copy first: camera moves are saved to your pictures.", "error")
+            return
+        self.phone_button.visible = False
+        self.stage.view = "film"
+        self.phone_camera.open(self)
+
+    def _phone_closed(self, **event_args):
+        self.phone_button.visible = True
+
+    def _phone_kept(self, **event_args):
+        self._refresh_tab()
+
+    @handle("drop_phone_button", "click")
+    def drop_phone_button_click(self, **event_args):
+        vt.VT.ed.dropCam(self.doc)
 
     def _shot(self, op=None, shot_id=None, value=None, **event_args):
         if op == "seek":
@@ -574,8 +622,9 @@ class Edit(EditTemplate):
     # ------------------------------------------------------------------ Takes
     def _draw_takes(self):
         rows = vt.take_rows(self.doc, self.takes)
+        filmed = vt.py(vt.VT.bts.list()) or [] if self.can_edit else []  # a promise: which takes have a film of the performer in this browser
         for r in rows:
-            r["can_edit"] = self.can_edit
+            r.update(can_edit=self.can_edit, pid=self.pid, filmed=r["uid"] in filmed and r["used"] > 0)
         self.take_panel.items = rows
         self.no_takes.visible = not rows
 
@@ -584,6 +633,11 @@ class Edit(EditTemplate):
             self._face_booth(uid)
         elif op == "use":
             vt.VT.ed.useTake(self.doc, self.takes, uid)
+        elif op == "side":
+            from ...Dialogs.SideBySide import SideBySide
+            self.stage.pause()
+            if alert(SideBySide(self.stage, uid, vt.py(self.doc.d.title)), buttons=[], role="app-dialog", large=True) == "deleted":
+                self._draw_takes()
         elif op == "star":
             if state.call("take_star", self.pid, uid, value) is not None:
                 self.takes.map[uid].stars = value
@@ -594,6 +648,7 @@ class Edit(EditTemplate):
                 r = state.call("take_delete", self.pid, uid)
                 if r is not None:
                     vt.VT.ed.dropTake(self.doc, self.takes, uid)
+                    vt.VT.bts.remove(uid)
 
     def _face_booth(self, uid):
         """Act a take's face in front of the webcam (Dialogs/FaceBooth); the film plays it at once."""
@@ -632,6 +687,9 @@ class Edit(EditTemplate):
         self.logline_box.text = self.p.get("logline") or ""
         self.logline_box.enabled = self.can_edit
         self.poster_button.visible = self.can_edit
+        s = self.p.get("series")
+        self.episode_box.visible = self.can_edit
+        self.episode_note.text = ("Episode %d of %s." % (s["ep"], s["name"])) if s else "The next episode keeps the set, the cast, the look and the music. This picture stays as it is."
         blurbs = {s["id"]: s["blurb"] for s in vt.set_list()}
         self.set_blurb.text = blurbs.get(d.get("set"), "")
 
@@ -684,6 +742,17 @@ class Edit(EditTemplate):
         if self.can_edit and (self.logline_box.text or "") != (self.p.get("logline") or ""):
             if state.call("production_logline", self.pid, self.logline_box.text or "") is not None:
                 self.p["logline"] = self.logline_box.text or ""
+
+    @handle("episode_button", "click")
+    def episode_button_click(self, **event_args):
+        self._save()
+        r = state.call("series_info", self.pid)
+        if r is None:
+            return
+        from ...Dialogs.NewEpisode import NewEpisode
+        new = alert(NewEpisode(self.pid, vt.py(self.doc.d.title), r), buttons=[], role="app-dialog")
+        if new:
+            router.go("edit", new)
 
     @handle("poster_button", "click")
     def poster_button_click(self, **event_args):
@@ -774,6 +843,8 @@ class Edit(EditTemplate):
     @handle("headset_button", "click")
     def headset_button_click(self, **event_args):
         self._save()
+        self.phone_camera.stop()
+        self._phone_closed()
         from ...Dialogs.HeadsetLink import HeadsetLink
         r = alert(HeadsetLink(page=self), buttons=[], role="app-dialog", large=True)
         self._start_link()

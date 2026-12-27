@@ -1,0 +1,36 @@
+---
+custom_component: true
+events:
+  - name: kept
+    description: A camera move was saved and is in the cut
+  - name: closed
+    description: The person is done with the phone
+toolbox_item:
+  title: Phone camera
+  group: VRtoToon
+help_text: |
+  Pairs a phone as the film camera (theme/assets/vt-phone.js). open(page) starts it, stop() hangs up.
+---
+<div class="vtr-phone">
+  <div class="ui-row between"><b>Your phone is the camera</b><anvil-component type="Button" name="close_button" prop:text="Done" prop:role='["btn", "btn-sm"]'></anvil-component></div>
+  <anvil-component type="Label" name="say" prop:role='["vtr-say"]'></anvil-component>
+  <div anvil:name="pair_box">
+    <p class="small">On the phone open</p>
+    <anvil-component type="Label" name="url_label" prop:role='["vtr-url"]'></anvil-component>
+    <p class="small">and type</p>
+    <anvil-component type="Label" name="code_label" prop:role='["door-code-big"]'></anvil-component>
+    <anvil-component type="Button" name="again_button" prop:text="Try again" prop:visible="false" prop:role='["btn", "btn-sm", "ic-refresh"]'></anvil-component>
+    <p class="small muted">Turning the phone turns the camera. A browser can't tell where a phone is in the room, so you walk with a pad on its screen.</p>
+  </div>
+  <div class="vtr-phone-run" anvil:name="run_box">
+    <div class="ed-grid2"><anvil-component type="DropDown" name="from_dd"></anvil-component><anvil-component type="DropDown" name="to_dd"></anvil-component></div>
+    <div class="ui-row">
+      <anvil-component type="Button" name="action_button" prop:text="Action!" prop:role='["btn", "btn-primary", "ic-clapper"]'></anvil-component>
+      <anvil-component type="Button" name="cut_button" prop:text="Cut" prop:role='["btn", "ic-x"]'></anvil-component>
+      <anvil-component type="Button" name="keep_button" prop:text="Keep it" prop:role='["btn", "btn-primary", "ic-check"]'></anvil-component>
+      <anvil-component type="Button" name="redo_button" prop:text="Again" prop:role='["btn", "ic-refresh"]'></anvil-component>
+    </div>
+  </div>
+  <anvil-component type="Button" name="save_button" prop:text="Save the move again" prop:visible="false" prop:role='["btn", "btn-danger", "ic-refresh"]'></anvil-component>
+  <anvil-component type="Timer" name="timer" prop:interval="0"></anvil-component>
+</div>

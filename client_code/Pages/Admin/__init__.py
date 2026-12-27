@@ -3,7 +3,7 @@ from anvil import *
 from ._anvil_designer import AdminTemplate
 from ... import state
 
-TABS = ["overview", "films", "feedback", "users", "demo"]
+TABS = ["overview", "films", "devices", "feedback", "users", "demo"]
 
 
 class Admin(AdminTemplate):
@@ -14,14 +14,15 @@ class Admin(AdminTemplate):
         super().__init__(**properties)
         self.tab = args[0] if args and args[0] in TABS else "overview"
         self._filter = "new"
-        parts = {"overview": self.overview_part, "films": self.films_part, "feedback": self.feedback_part,
+        parts = {"overview": self.overview_part, "films": self.films_part, "devices": self.devices_part, "feedback": self.feedback_part,
                  "users": self.users_part, "demo": self.demo_part}
-        tabs = {"overview": self.tab_overview, "films": self.tab_films, "feedback": self.tab_feedback,
+        tabs = {"overview": self.tab_overview, "films": self.tab_films, "devices": self.tab_devices, "feedback": self.tab_feedback,
                 "users": self.tab_users, "demo": self.tab_demo}
         for name in TABS:
             parts[name].visible = name == self.tab
             tabs[name].classes["on"] = name == self.tab
         self.feedback_panel.add_event_handler("x-changed", self._feedback_changed)
+        self.reports_panel.add_event_handler("x-devices", self._devices)
         getattr(self, "_" + self.tab)()
 
     # ---- overview
@@ -52,6 +53,13 @@ class Admin(AdminTemplate):
     @handle("film_search_button", "click")
     def film_search_button_click(self, **event_args):
         self._films(self.film_search.text)
+
+    # ---- device checks (#check): only confirmed ones are public
+    def _devices(self, data=None, **event_args):
+        d = data or state.call("admin_devices")
+        self.reports_panel.items = d["reports"]
+        self.no_devices.visible = not d["reports"]
+        self.devices_count.text = "%s waiting. Confirm only what came from a real device: the public list (#devices) says it was tested." % state.plural(d["waiting"], "result")
 
     # ---- feedback
     def _feedback(self):

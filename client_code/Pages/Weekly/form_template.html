@@ -1,0 +1,27 @@
+<anvil-form layout="VRtoToon.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="page-weekly">
+      <section class="wk-hero">
+        <div class="ui-wrap wk-in">
+          <div class="wk-face"><anvil-component type="VRtoToon.Components.Portrait" name="face" prop:size="520"></anvil-component></div>
+          <div class="wk-words">
+            <p class="wk-lead">One line, 20 seconds, everybody's own way.</p>
+            <h1><anvil-component type="Label" name="title_label" prop:role='["wk-title"]'></anvil-component></h1>
+            <anvil-component type="RepeatingPanel" name="line_panel" prop:item_template="VRtoToon.Items.WeekLine" prop:role='["wk-lines"]'></anvil-component>
+            <div class="ui-row"><a class="ui-btn primary lg" href="#try/weekly"><i class="ic ic-clapper"></i>Act it</a></div>
+            <anvil-component type="Label" name="until_label" prop:role='["wk-note"]'></anvil-component>
+          </div>
+        </div>
+      </section>
+      <section class="ui-wrap wk-films">
+        <div class="lot-waiting" anvil:name="mine_box"><anvil-component type="Label" name="mine_label"></anvil-component><a class="ui-btn sm primary" href="#home" anvil:name="mine_link">Open it</a></div>
+        <anvil-component type="Label" name="count_label" prop:role='["wk-count"]'></anvil-component>
+        <anvil-component type="RepeatingPanel" name="film_panel" prop:item_template="VRtoToon.Items.ProductionCard" prop:role='["poster-grid"]'></anvil-component>
+        <div anvil:name="last_box">
+          <h2><anvil-component type="Label" name="last_title"></anvil-component></h2>
+          <anvil-component type="RepeatingPanel" name="last_panel" prop:item_template="VRtoToon.Items.ProductionCard" prop:role='["poster-grid", "poster-small"]'></anvil-component>
+        </div>
+      </section>
+    </div>
+  </anvil-block>
+</anvil-form>

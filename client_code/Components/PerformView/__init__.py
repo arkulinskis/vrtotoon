@@ -20,10 +20,15 @@ class PerformView(PerformViewTemplate):
         if p is not None:
             self.raise_event("kept", take=p)
 
-    def load(self, doc, takes, actor=None, first=None, last=None):
+    def _posed(self, d=None, *args):
+        if d is not None:
+            self.raise_event("posed", pose=vt.py(d))
+
+    def load(self, doc, takes, actor=None, first=None, last=None, poses=None):
         self.unload()
         opts = {"doc": doc, "takes": takes, "actor": actor, "from": first, "to": last,
-                "onState": anvil.js.report_exceptions(self._state), "onPass": anvil.js.report_exceptions(self._kept)}
+                "onState": anvil.js.report_exceptions(self._state), "onPass": anvil.js.report_exceptions(self._kept),
+                "onPose": anvil.js.report_exceptions(self._posed), "poses": poses or []}
         self.perform = anvil.js.new(vt.VT.Perform, self.dom_nodes["mount"], opts)
         return self.perform
 

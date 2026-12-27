@@ -5,6 +5,7 @@
       <nav class="ui-tabs">
         <a href="#admin/overview" anvil:name="tab_overview"><i class="ic ic-grid"></i>Overview</a>
         <a href="#admin/films" anvil:name="tab_films"><i class="ic ic-film"></i>Films</a>
+        <a href="#admin/devices" anvil:name="tab_devices"><i class="ic ic-vr"></i>Devices</a>
         <a href="#admin/feedback" anvil:name="tab_feedback"><i class="ic ic-inbox"></i>Feedback</a>
         <a href="#admin/users" anvil:name="tab_users"><i class="ic ic-users"></i>Users</a>
         <a href="#admin/demo" anvil:name="tab_demo"><i class="ic ic-database"></i>Demo data</a>
@@ -30,6 +31,12 @@
           <anvil-component type="Label" name="films_count" prop:role='["fine-print"]'></anvil-component>
         </div>
         <anvil-component type="RepeatingPanel" name="films_panel" prop:item_template="VRtoToon.Items.FilmRow" prop:role='["ad-films"]'></anvil-component>
+      </div>
+
+      <div anvil:name="devices_part">
+        <anvil-component type="Label" name="devices_count" prop:role='["fine-print"]'></anvil-component>
+        <anvil-component type="RepeatingPanel" name="reports_panel" prop:item_template="VRtoToon.Items.DeviceReportRow"></anvil-component>
+        <div class="ui-empty" anvil:name="no_devices"><i class="ic ic-vr"></i><h3>No results yet</h3><p>Somebody has to run the check on a real headset or phone (#check) and send it.</p></div>
       </div>
 
       <div anvil:name="feedback_part">

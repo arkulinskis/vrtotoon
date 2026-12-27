@@ -1,0 +1,19 @@
+<anvil-form layout="VRtoToon.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="page-camera">
+      <div class="st-closed" anvil:name="closed">
+        <div class="st-closed-card">
+          <img src="_/theme/icon.svg" alt="" width="64" height="64">
+          <h1>This camera is not paired</h1>
+          <anvil-component type="Label" name="closed_label"></anvil-component>
+          <a class="ui-btn primary lg" href="#door/cam"><i class="ic ic-keyboard"></i>Type the code</a>
+        </div>
+      </div>
+      <div class="cam-box" anvil:name="shoot_box">
+        <div class="cam-mount" anvil:dom-node="mount"></div>
+        <p class="cam-tip" anvil:name="tip">On the computer: Camera, then Film it with my phone. Turning the phone turns the camera. A browser can't tell where a phone is in the room, so you walk with the round pad.</p>
+      </div>
+      <anvil-component type="Timer" name="poll_timer" prop:interval="0"></anvil-component>
+    </div>
+  </anvil-block>
+</anvil-form>

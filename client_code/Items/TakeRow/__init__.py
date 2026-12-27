@@ -1,9 +1,10 @@
 from anvil import *
 
 from ._anvil_designer import TakeRowTemplate
-from ... import state
+from ... import router, state
 
-SOURCES = {"vr": ("VR", "vr"), "ar": ("Passthrough", "vr"), "desk": ("Desk puppet", "keyboard"), "cam": ("Webcam", "camera"), "voice": ("Voice", "mic")}
+SOURCES = {"vr": ("VR", "vr"), "ar": ("Passthrough", "vr"), "desk": ("Desk puppet", "keyboard"), "cam": ("Webcam", "camera"), "voice": ("Voice", "mic"),
+           "phone": ("Phone", "camera")}
 
 
 class TakeRow(TakeRowTemplate):
@@ -32,6 +33,13 @@ class TakeRow(TakeRowTemplate):
         self.star_button.enabled = can
         self.delete_button.visible = can and not it.get("builtin")
         self.use_button.visible = it["used"] < it["clips"]
+        cam = it["actor"] == "cam"
+        self.clean_badge.visible = bool(it.get("clean"))
+        self.clean_badge.text = "Steadied %d%%" % (it.get("clean") or 0)
+        self.fix_link.visible = bool(it["used"] or it.get("moves")) and not (it.get("builtin") and not it.get("moves"))
+        state.set_attr(self.fix_link, "href", router.href("fix", it["pid"], it["uid"]))
+        self.side_button.visible = bool(it.get("filmed"))
+        self.face_button.visible = not cam
         self.face_badge.visible = bool(it.get("face"))
         self.face_button.text = "Redo face" if it.get("face") else "Face"
 
@@ -45,6 +53,10 @@ class TakeRow(TakeRowTemplate):
     @handle("face_button", "click")
     def face_button_click(self, **event_args):
         self._send("face")
+
+    @handle("side_button", "click")
+    def side_button_click(self, **event_args):
+        self._send("side")
 
     @handle("use_button", "click")
     def use_button_click(self, **event_args):

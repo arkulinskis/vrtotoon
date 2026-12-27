@@ -24,6 +24,7 @@ FEEL_KEYS = "ZXCVBN"
 class Stage(StageTemplate):
     """#stage/<production id>[/<actor id>[/<beat id>]] (a beat = just that line): the performance stage (full screen). Records one role at a time: in VR,
     in passthrough, or as a desk puppet. The owner (signed in) or a headset paired at the stage door (#door) may use it.
+    #stage/<production id>/<actor id>/@12.30-16.30 acts only those seconds of the film again (from the cutting room, #fix).
     Kept passes are uploaded at once (stage_save_pass); every 2 s it asks the server for the director's call and note,
     and for a live-view request from the director's computer (answered with VT.liveAnswer, vt-live.js)."""
 
@@ -31,7 +32,13 @@ class Stage(StageTemplate):
         super().__init__(**properties)
         self.pid = args[0] if args else ""
         self.want_actor = args[1] if len(args) > 1 else None
-        self.want_beat = args[2] if len(args) > 2 else None
+        self.want_beat = args[2] if len(args) > 2 and not args[2].startswith("@") else None
+        self.want_part = self._read_part(args[2]) if len(args) > 2 else None
+        self.poses = []
+        self.pose = ""
+        self.tray = False
+        self.bts = vt.NULL
+        self.last_uid = ""
         self.next = {}
         self.pending = vt.NULL
         self.rtc_id = None
@@ -72,6 +79,17 @@ class Stage(StageTemplate):
         self.save_again_button.visible = False
         self.call_box.visible = self.next_box.visible = False
         self.count_box.visible = False
+        self.part_box.visible = self.pose_tray.visible = False
+        self.pose_panel.add_event_handler("x-chip", self._pose_chip)
+        self.perform_view.add_event_handler("posed", self._posed)
+
+    def _read_part(self, text):
+        """'@12.30-16.30' -> (12.3, 16.3), or None."""
+        try:
+            a, b = [float(x) for x in text[1:].split("-")] if text.startswith("@") else (0, 0)
+        except ValueError:
+            return None
+        return (a, b) if b - a >= 0.3 else None
 
     def _pickers(self):
         cast = vt.cast_rows(self.doc)
@@ -90,10 +108,14 @@ class Stage(StageTemplate):
         if self.closed.visible or self.loaded:
             return
         self.loaded = True
-        self.pf = self.perform_view.load(self.doc, self.takes, self.role_dd.selected_value)
+        r = anvil.server.call_s("pose_list", self.pid)
+        self.poses = r["poses"] if r.get("ok") else []
+        self.pf = self.perform_view.load(self.doc, self.takes, self.role_dd.selected_value, poses=self._pose_defs())
         anvil.js.window.VT_PERFORM = self.pf  # for the UI tests
         if self.want_beat:
             self._range()
+        if self.want_part:
+            self._part(*self.want_part)
         self._supports(self.pf.supports())  # Anvil waits for the JS promise
         self.poll_timer.interval = 2
         self.poll_timer_tick()
@@ -101,6 +123,7 @@ class Stage(StageTemplate):
     def leave(self):
         self.poll_timer.interval = 0
         vt.VT.liveHangUp()
+        self.bts = vt.NULL  # the performance closes the camera with itself
         self.perform_view.unload()
 
     def _supports(self, s=None, *args):
@@ -116,8 +139,10 @@ class Stage(StageTemplate):
         info = event_args["info"]
         st = info["state"]
         labels = {"ready": "Ready: %s" % info["roleName"], "countdown": "Quiet on set...", "rec": "Rolling: line %d of %d" % (max(1, info["beat"] + 1), info["beats"]),
-                  "review": "Playback: keep it?"}
+                  "review": "Playback: keep it?", "joining": "Joining it to the old take..."}
         self.state_label.text = labels.get(st, st)
+        if info.get("shot"):
+            self.state_label.text = "Hold the pose: %d" % info["shot"]
         if info.get("micError") and st == "rec":
             self.state_label.text += " (no microphone: %s)" % info["micError"]
         self.count_box.visible = st == "countdown"
@@ -132,8 +157,124 @@ class Stage(StageTemplate):
         for c in (self.role_dd, self.from_dd, self.to_dd, self.others_check):
             c.enabled = st == "ready"
         self.mode = info.get("mode") or "flat"
+        self._part_state(info, st)
+        if (info.get("pose") or "") != self.pose:
+            self.pose = info.get("pose") or ""
+            if self.tray:
+                self._draw_poses()
         self._acting(info)
         self._cam_state(info, st)
+
+    # ---------------------------------------------------------------- a part again
+    def _part(self, a, b, voice=None):
+        self.takes.loadAll()  # the old voice and movements must be here to join on (a promise: Anvil waits)
+        if not self.pf.setPart(a, b, {"voice": voice or "new"}):
+            state.toast("That part is not in the film any more. Pick it again in the cutting room.", "error")
+
+    def _part_state(self, info, st):
+        p = info.get("part")
+        self.part_box.visible = bool(p)
+        self.pick_box.visible = not p
+        if not p:
+            return
+        self.part_label.text = "Only %s to %s. Start where the gold marks are." % (vt.fmt(p["a"]), vt.fmt(p["b"]))
+        self.voice_check.visible = bool(p["speaks"] and p["had"])
+        self.voice_check.checked = p["voice"] == "keep"
+        self.voice_check.enabled = self.whole_button.enabled = st == "ready"
+        if st == "ready":
+            self.state_label.text = "Ready: %s, %.1f seconds again" % (info["roleName"], p["b"] - p["a"])
+        elif st == "rec":
+            t = info.get("time") or 0
+            self.state_label.text = "Rolling" if t >= 0 else "Get into it..."
+
+    @handle("voice_check", "change")
+    def voice_check_change(self, **event_args):
+        self.pf.setPartVoice("keep" if self.voice_check.checked else "new")
+
+    @handle("whole_button", "click")
+    def whole_button_click(self, **event_args):
+        self.want_part = None
+        self.pf.setPart(None)
+        self._range()
+
+    # ---------------------------------------------------------------- poses
+    def _pose_defs(self):
+        return [dict(p["def"], slot=p["slot"]) for p in self.poses]
+
+    def _draw_poses(self):
+        keys = [str(k).replace("Key", "") for k in vt.py(vt.VT.POSE_KEYS)]
+        slots = [p["id"] for p in vt.py(self.pf.slots)]
+        rows = [{"id": p["id"], "emoji": p["emoji"], "label": "%s  %s" % (p["name"], keys[i]), "kind": "pose", "on": p["id"] == self.pose} for i, p in enumerate(vt.py(self.pf.slots))]
+        rows += [{"id": p["id"], "emoji": p["def"]["emoji"], "label": p["name"], "kind": "pose", "on": p["id"] == self.pose} for p in self.poses if p["id"] not in slots]
+        self.pose_panel.items = rows
+
+    @handle("pose_button", "click")
+    def pose_button_click(self, **event_args):
+        self.tray = not self.tray
+        self.pose_tray.visible = self.tray
+        self.pose_button.role = ["btn", "btn-lg", "ic-star"] + (["live"] if self.tray else [])
+        if self.tray:
+            self._draw_poses()
+
+    def _pose_chip(self, chip_id=None, **event_args):
+        self.pf.setPose(None if chip_id == self.pose else chip_id)
+
+    @handle("save_pose_button", "click")
+    def save_pose_button_click(self, **event_args):
+        self.pf.savePose(False)  # three seconds to get back into it; the P key saves at once
+
+    def _posed(self, pose=None, **event_args):
+        r = anvil.server.call_s("pose_save", pose, None, self.pid)
+        if r.get("ok"):
+            self._new_poses(r["poses"])
+            state.toast("Pose kept. Name it and give it a key under My poses.", "ok")
+        else:
+            state.toast(r.get("error") or "The pose isn't saved.", "error")
+
+    def _new_poses(self, poses):
+        self.poses = poses
+        self.pf.setPoses(self._pose_defs())
+        if self.tray:
+            self._draw_poses()
+
+    @handle("my_poses_button", "click")
+    def my_poses_button_click(self, **event_args):
+        if not state.me():
+            state.toast("Sign in on this device to name your poses. Saving one works without.", "error")
+            return
+        from ...Dialogs.PoseBook import PoseBook
+        r = alert(PoseBook(self.poses), buttons=[], role="app-dialog")
+        if r is not None:
+            self._new_poses(r)
+
+    @handle("eye_check", "change")
+    def eye_check_change(self, **event_args):
+        if self.loaded:
+            self.pf.setEyeline(bool(self.eye_check.checked))
+
+    # ---------------------------------------------------------------- behind the scenes (vt-bts.js): only after a clear yes
+    @handle("bts_check", "change")
+    def bts_check_change(self, **event_args):
+        if not self.loaded:
+            return
+        if not self.bts_check.checked:
+            if self.bts is not None:
+                self.bts.turnOff()
+            self.pf.bts = None
+            return
+        yes = confirm("While this is on, your webcam films you during every take, without sound. The film stays in this browser for 30 days and is never "
+                      "uploaded. With it you can make a clip of you beside your toon: editor, Takes, Side by side. You can delete it there at any time.",
+                      title="Film me while I act?", buttons=[("No", False), ("Yes, film me", True)], role="app-dialog")
+        if yes and self.bts is None:
+            self.bts = anvil.js.new(vt.VT.Bts, {"onState": anvil.js.report_exceptions(self._bts_state)})
+        if yes and self.bts.turnOn():  # a promise: Anvil waits for the camera's answer
+            self.pf.bts = self.bts
+        else:
+            self.bts_check.checked = False
+
+    def _bts_state(self, s=None, *args):
+        if s is not None and s.msg:
+            state.toast(s.msg, "error")
 
     def _feels(self):
         self.feel_panel.items = [{"id": f, "label": "%s  %s" % (FEEL_NAMES.get(f, f), FEEL_KEYS[i]), "emoji": vt.emoji(f), "kind": "feel", "on": f == self.feel}
@@ -157,6 +298,9 @@ class Stage(StageTemplate):
         """The feelings, both hands and face switches follow the performance (the keyboard changes them too)."""
         flat = self.mode == "flat"
         self.act_box.visible = flat
+        self.pose_button.visible = flat
+        if not flat and self.tray:
+            self.pose_button_click()
         if (info.get("feel") or "") != self.feel:
             self.feel = info.get("feel") or ""
             self._feels()
@@ -206,6 +350,15 @@ class Stage(StageTemplate):
         self.save_again_button.visible = False
         self.rev = r.get("rev") or self.rev
         vt.VT.ed.addPass(self.takes, p, json.dumps(r["take"]))
+        self.last_uid = r["take"]["uid"]
+        if [c for c in r["take"]["clips"] if c.get("part")]:
+            state.toast("Printed! The new part is joined to the old take, which is still under Takes.", "ok")
+            self.state_label.text = "Saved. Again, or look at the joins."
+            self.next = {}
+            self.next_label.text = "The part is in the cut."
+            self.next_button.text = "See it in the cutting room"
+            self.next_box.visible = bool(state.me())
+            return
         lines = len([c for c in r["take"]["clips"] if c["line"]])
         face = "Your face is in it too." if p.face else "Act the face later with your webcam: editor, Takes, Face."
         state.toast("Printed! %s and %s in the cut. %s" % (state.plural(lines, "line"), state.plural(len(r["take"]["clips"]) - lines, "reaction"), face), "ok")
@@ -234,7 +387,10 @@ class Stage(StageTemplate):
     def next_button_click(self, **event_args):
         self.next_box.visible = False
         if not self.next:
-            router.go("edit", self.pid)
+            if self.want_part and self.last_uid:
+                router.go("fix", self.pid, self.last_uid, "%.2f" % self.want_part[0])
+            else:
+                router.go("edit", self.pid)
             return
         self.role_dd.selected_value = who = self.next["id"]
         if self.from_dd.selected_value or self.to_dd.selected_value:
@@ -250,7 +406,7 @@ class Stage(StageTemplate):
 
     # ---------------------------------------------------------------- controls
     def _range(self):
-        if not self.loaded:
+        if not self.loaded or self.pf.part:  # a part again stays on its part until "Whole lines instead"
             return
         self.pf.setRole(self.role_dd.selected_value)
         self.pf.setRange(self.from_dd.selected_value or None, self.to_dd.selected_value or None)
@@ -347,6 +503,8 @@ class Stage(StageTemplate):
             span = ""
             if call.get("from") or call.get("to"):
                 span = ", lines %s to %s" % (rows.get(call.get("from"), 1), rows.get(call.get("to"), "the end"))
+            if call.get("part"):
+                span = ", %s to %s again" % (vt.fmt(call["part"]["a"]), vt.fmt(call["part"]["b"]))
             self.call_label.text = "Director's call: %s%s" % (names.get(call["actor"], "?"), span)
             self.call_box.visible = True
         if int(r.get("rev") or 0) > self.rev and self.pf.state == "ready":
@@ -370,8 +528,13 @@ class Stage(StageTemplate):
     @handle("take_call_button", "click")
     def take_call_button_click(self, **event_args):
         c = self.call or {}
+        self.pf.setPart(None)
         self.role_dd.selected_value = c.get("actor")
         self.from_dd.selected_value = c.get("from") or ""
         self.to_dd.selected_value = c.get("to") or ""
         self._range()
+        part = c.get("part")
+        self.want_part = (part["a"], part["b"]) if part else None
+        if part:
+            self._part(part["a"], part["b"], part.get("voice"))
         self.call_box.visible = False

@@ -37,8 +37,8 @@
     return JSON.stringify(list.map(function (t) {
       var used = (t.clips || []).filter(function (c) { return doc.d.sel[c.beat + '|' + t.actor] === t.uid; }).length;
       var lines = (t.clips || []).filter(function (c) { return c.line; }).length;
-      return { uid: t.uid, actor: t.actor, name: nameOf(doc, t.actor) || '(gone)', source: t.source || 'vr', clips: (t.clips || []).length, lines: lines,
-        used: used, dur: Math.round((t.dur || 0) * 10) / 10, stars: t.stars || 0, created: t.created || '', builtin: !!(t.audioUrl && t.audioUrl.indexOf('_/theme/') === 0),
+      return { uid: t.uid, actor: t.actor, name: t.actor === 'cam' ? 'CAMERA' : nameOf(doc, t.actor) || '(gone)', source: t.source || 'vr', clips: (t.clips || []).length, lines: lines,
+        used: used, clean: VT.cleanOf ? VT.cleanOf(doc, t.uid) : 0, moves: !!(t.motionUrl || (t.motion && t.motion.n)), dur: Math.round((t.dur || 0) * 10) / 10, stars: t.stars || 0, created: t.created || '', builtin: !!(t.audioUrl && t.audioUrl.indexOf('_/theme/') === 0),
         face: !!(t.face || t.faceUrl) };
     }));
   };
@@ -68,7 +68,7 @@
   };
   ed.dropTake = function (doc, takes, uid) {
     takes.remove(uid);
-    doc.change('sel', function (d) { Object.keys(d.sel).forEach(function (k) { if (d.sel[k] === uid) delete d.sel[k]; }); });
+    doc.change('sel', function (d) { Object.keys(d.sel).forEach(function (k) { if (d.sel[k] === uid) delete d.sel[k]; }); ['clean', 'mouth'].forEach(function (k) { if (d[k] && uid in d[k]) { d[k] = Object.assign({}, d[k]); delete d[k][uid]; } }); });
   };
   ed.mergeSel = function (doc, sel) {
     var n = 0;
@@ -145,7 +145,19 @@
     r.cancel = function () { try { if (r.rec && r.rec.state !== 'inactive') r.rec.stop(); } catch (e) {} if (r.stream) r.stream.getTracks().forEach(function (t) { t.stop(); }); };
     return r;
   };
-  ed.passMeta = function (p) { return JSON.stringify({ uid: p.uid, actor: p.actor, source: p.source, dur: Math.round((p.dur || 0) * 1000) / 1000, clips: p.clips }); };
+  ed.passMeta = function (p) { return JSON.stringify({ uid: p.uid, actor: p.actor, source: p.source, dur: Math.round((p.dur || 0) * 1000) / 1000, clips: p.clips, clean: p.clean || 0 }); };
+  // a phone camera plays over the cut shots: which stretches, and back to the shots
+  ed.camSpans = function (doc, takes) {
+    var L = doc.layout(takes && takes.map), out = [];
+    L.beats.forEach(function (b, i) { var u = doc.d.sel[b.id + '|cam']; if (!u || !takes.map[u]) return; var e = i + 1 < L.beats.length ? L.beats[i + 1].start : L.total, last = out[out.length - 1]; if (last && last.i === i - 1) { last.i = i; last.b = e; } else out.push({ i: i, a: b.start, b: e }); });
+    return JSON.stringify(out.map(function (x) { return { a: x.a, b: x.b, from: fmt(x.a), to: fmt(x.b) }; }));
+  };
+  ed.dropCam = function (doc) { doc.change('sel', function (d) { Object.keys(d.sel).forEach(function (k) { if (/\|cam$/.test(k)) delete d.sel[k]; }); }); };
+  // a pose held at a moment (your own poses travel inside the picture)
+  ed.addPose = function (doc, actor, beat, at, id, len, defJson) {
+    if (defJson) doc.d.poses = Object.assign({}, doc.d.poses, (function () { var o = {}; o[id] = JSON.parse(defJson); return o; })());
+    return doc.addKey('act', { actor: actor, beat: beat, at: at, act: 'pose:' + id, len: len });
+  };
   ed.passMotion = function (p) { return JSON.stringify(VT.packMotion(p.motion)); };
   // the face acted in the same pass (webcam, or a feeling picked on the stage), or null
   ed.passFace = function (p) {

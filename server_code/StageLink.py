@@ -129,7 +129,7 @@ def _rtc(link, kind="stage"):
 @tables.in_transaction
 def _set_rtc(link_id, kind, r, only=None):
     """Store one side's offer without touching the other's. only: the offer id that must still be there. True if stored."""
-    link = app_tables.stage_links.get_by_id(link_id)
+    link = C.fresh(app_tables.stage_links, link_id)
     if only is not None and (_rtc(link, kind) or {}).get("id") != only:
         return False
     cam = _rtc(link, "cam")

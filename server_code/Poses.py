@@ -80,7 +80,7 @@ def pose_list(pid=None):
 
 @tables.in_transaction
 def _save(who_id, d, slot):
-    who = app_tables.users.get_by_id(who_id)
+    who = C.fresh(app_tables.users, who_id)
     r = app_tables.poses.get(owner=who, uid=d["id"])
     if r is None and len(rows_of(who)) >= MAX:
         return "full"

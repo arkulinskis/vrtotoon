@@ -55,6 +55,11 @@ def _lists():
     return _LISTS
 
 
+def pose_list(own=None):
+    """The ready-made poses, then your own (rows of pose_list on the server): [(label, id)] for a drop-down."""
+    return [("%s  %s" % (p["emoji"], p["name"]), p["id"]) for p in py(VT.POSES)] + [("%s  %s" % (p["def"]["emoji"], p["name"]), p["id"]) for p in own or []]
+
+
 def set_list():
     return _lists()["sets"]
 

@@ -108,4 +108,5 @@
   };
   function cover(c, img, iw, ih, x, y, w, h) { if (!iw || !ih) return; var k = Math.max(w / iw, h / ih), sw = w / k, sh = h / k; c.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, x, y, w, h); }
   VT.btsCover = cover;
+  VT.blobUrl = function (b) { if (VT._bu) URL.revokeObjectURL(VT._bu); return (VT._bu = URL.createObjectURL(b)); };
 })();

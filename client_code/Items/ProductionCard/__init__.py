@@ -37,6 +37,9 @@ class ProductionCard(ProductionCardTemplate):
         canvas = vt.aspect(it.get("aspect") or "16:9")
         if canvas["id"] != "16:9":
             self.meta.text += " · " + canvas["label"]
+        s = it.get("series")
+        if s:
+            self.meta.text += " · %s, episode %d" % (s["name"], s["ep"])
         self.badge.visible = bool(it.get("shared") or it.get("demo"))
         self.badge.text = "Featured" if it.get("featured") and premiere else "Premiered" if it.get("shared") else "Demo"
         state.set_attr(self.open_link, "href", edit_href)

@@ -1,0 +1,110 @@
+/* Round 2: the cutting room (.vtr-*), the phone camera (.vtp-* on the phone, .vtr-phone in the editor), the device check
+   (.vtk-*, .dv-*), the line of the week (.wk-*), side by side clips (.sbs). Same tokens as app.css and vt.css. */
+
+/* ---- the cutting room: a dark table, the film above, the strip under it */
+.page-fix { background: var(--c-night); min-height: calc(100vh - var(--header-h)); color: #f6ecdd; }
+.page-fix .ui-empty { color: #f6ecdd; } .page-fix .ui-empty a { color: #f0c060; }
+.vtr { max-width: 1480px; margin: 0 auto; padding: 12px clamp(10px, 2vw, 28px) 40px; display: grid; gap: 12px; }
+.vtr > anvil-dropzone:empty { display: none; }
+.vtr-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.vtr-top .ui-btn, .vtr .anvil-role-btn-ghost > button { color: #f6ecdd; border-color: transparent; background: transparent; }
+.vtr .anvil-role-btn > button:not(:disabled):hover { background: #3a2a2f; }
+.vtr .anvil-role-btn-primary > button:not(:disabled):hover { background: #c62639; }
+.vtr .anvil-role-btn > button { background: #261a1e; color: #f6ecdd; border-color: #57434a; }
+.vtr .anvil-role-btn-ghost > button { background: transparent; border-color: transparent; }
+.vtr .anvil-role-btn-primary > button { background: #b3182b; border-color: #b3182b; color: #fff8ec; }
+.vtr button.ui-btn.sm { background: #261a1e; color: #f6ecdd; border-color: #57434a; touch-action: none; user-select: none; }
+.anvil-role-vtr-title { font: 400 1.7rem/1.1 var(--font-display); letter-spacing: .02em; color: #fff8ec; }
+.anvil-role-vtr-say { font-weight: 600; }
+.vtr .anvil-role-vtr-say { color: #f0c060; } .vtr .anvil-role-ed-status, .vtr .muted, .vtr .anvil-role-fine-print { color: #cdbcb0; }
+.vtr-screen { position: relative; height: min(52vh, 560px); min-height: 260px; border-radius: var(--radius); overflow: hidden; background: #000; }
+.vtr-mount { position: absolute; inset: 0; }
+.vtr-over { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; gap: 8px; justify-content: space-between; align-items: center; pointer-events: none; z-index: 4; }
+.vtr-over > * { pointer-events: auto; }
+.vtr-lane { border-radius: var(--radius-sm); overflow: hidden; background: #17090d; }
+.vtr-scroll { overflow-x: auto; overflow-y: hidden; scrollbar-color: #57434a #17090d; }
+.vtr-inner { position: relative; min-width: 100%; }
+.vtr-canvas { position: sticky; left: 0; display: block; touch-action: pan-x; cursor: crosshair; }
+.vtr-head { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #fff8ec; pointer-events: none; }
+.vtr-h { position: absolute; top: 20px; bottom: 0; width: 28px; margin: 0 0 0 -14px; padding: 0; border: 0; background: none; cursor: ew-resize; touch-action: none; }
+.vtr-h::before { content: ""; position: absolute; top: 0; bottom: 0; left: 13px; width: 3px; background: #f0c060; }
+.vtr-h::after { content: ""; position: absolute; top: calc(50% - 17px); left: 5px; width: 18px; height: 34px; border-radius: 6px; background: #f0c060; box-shadow: inset 0 0 0 5px #f0c060, inset 6px 0 0 5px #5a3b06; }
+.vtr-h:focus-visible { outline: 3px solid #fff8ec; outline-offset: -4px; border-radius: 6px; }
+.vtr-tools { display: grid; gap: 22px clamp(20px, 3vw, 48px); padding: 10px 2px; align-items: start; }
+.vtr-tools p { margin: 0; max-width: 46ch; }
+.vtr-part, .vtr-steady, .vtr-mouth { display: grid; gap: 10px; justify-items: start; min-width: 0; }
+.vtr-steady > anvil-dropzone, .vtr-steady > .vt-slider-wrap, .vtr-steady .vt-slider { width: 100%; }
+.vtr-steady { width: 100%; } .vtr-steady .vt-slider { color: #f6ecdd; } .vtr-steady :is(.anvil-role-sl-label, .anvil-role-sl-value) { color: #f6ecdd; }
+@media (min-width: 900px) { .vtr-tools { grid-template-columns: minmax(300px, 5fr) minmax(260px, 4fr) minmax(320px, 6fr); } }
+.vtr .anvil-role-vtr-lang select, .vtr select.anvil-role-vtr-lang { background: #261a1e; color: #f6ecdd; border-color: #57434a; max-width: 260px; }
+.vtr-palette { display: flex; flex-wrap: wrap; gap: 6px; }
+.vtr-shape { display: grid; justify-items: center; align-content: end; gap: 6px; width: 58px; height: 58px; padding: 6px 2px; border-radius: 10px; border: 1px solid #57434a; background: #261a1e; color: #f6ecdd; font: 600 .78rem/1 var(--font-body); cursor: pointer; }
+.vtr-shape i { display: block; width: var(--w); height: var(--h); border-radius: 50%; background: #ff5a6e; }
+.vtr-shape[aria-pressed="true"] { background: #fff8ec; color: #241608; border-color: #fff8ec; }
+.vtr-shape[aria-pressed="true"] i { background: #b3182b; }
+.vtr-shape:focus-visible { outline: 3px solid #f0c060; outline-offset: 2px; }
+.vtr-hold { flex-wrap: nowrap; } .vtr-hold > anvil-dropzone, .vtr-hold > * { min-width: 0; } .vtr-hold select { min-width: 0; width: 100%; }
+
+/* ---- the stage: a part again, poses */
+.st-part { flex-wrap: wrap; background: #2d2311; border-bottom-color: #b8862a; }
+.st-part .anvil-checkbox, .st-part label { color: #f6ecdd; }
+.st-poses { align-items: flex-start; } .st-poses .anvil-role-chip-row { flex: 1; min-width: 240px; }
+.anvil-role-door-lead { margin: 18px auto 8px; color: rgba(246, 236, 221, .86); max-width: 34em; }
+
+/* ---- the phone camera, in the editor */
+.vtr-phoneline { display: grid; gap: 8px; justify-items: start; margin: 0 0 14px; }
+.vtr-phoneline > anvil-dropzone:has(.vtr-phone) { width: 100%; }
+.vtr-phone { display: grid; gap: 8px; padding: 14px 0; border-block: 1px solid var(--c-line); width: 100%; }
+.vtr-phone p { margin: 0; }
+.vtr-phone > anvil-dropzone { display: block; }
+.anvil-role-vtr-url { font-weight: 700; overflow-wrap: anywhere; }
+.vtr-phone-run { display: grid; gap: 10px; }
+/* ---- and on the phone: the picture, one pad, four buttons in thumb's reach */
+.page-camera { position: fixed; inset: 0; background: #000; color: #f6ecdd; }
+.cam-box, .cam-mount { position: absolute; inset: 0; }
+.cam-tip { position: absolute; left: 16px; right: 16px; top: 16px; margin: 0 auto; max-width: 44ch; text-align: center; color: #f6ecdd; pointer-events: none; }
+.vtp { background: #000; overflow: hidden; }
+.vtp-view { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; touch-action: none; }
+.vtp-count { position: absolute; inset: 0; display: grid; place-items: center; font: 400 8rem/1 var(--font-display); color: #f0c060; pointer-events: none; }
+.vtp-line { position: absolute; left: 12px; right: 12px; bottom: 176px; margin: 0; text-align: center; font-weight: 600; color: #fff8ec; text-shadow: 0 1px 3px #000, 0 0 10px #000; pointer-events: none; }
+.vtp-start { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); }
+.vtp button { min-height: 48px; padding: 8px 18px; border-radius: 12px; border: 1px solid #57434a; background: #261a1e; color: #fff8ec; font: 600 1rem/1.1 var(--font-body); touch-action: manipulation; }
+.vtp button:disabled { opacity: .5; } .vtp button[hidden] { display: none; } .vtp button:focus-visible, .vtp-pad:focus-visible { outline: 3px solid #f0c060; }
+.vtp .vtp-start, .vtp .vtp-go { background: #b3182b; border-color: #b3182b; }
+.vtp .vtp-keep { background: #f0c060; border-color: #f0c060; color: #241608; }
+.vtp-bar { position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: 124px 1fr 124px; gap: 10px; align-items: center; padding: 14px 14px max(14px, env(safe-area-inset-bottom)); background: linear-gradient(to top, rgba(0, 0, 0, .8), rgba(0, 0, 0, 0)); }
+.vtp-pad { width: 124px; height: 124px; border-radius: 50%; background: rgba(38, 26, 30, .85); border: 2px solid #b9a8a2; position: relative; touch-action: none; }
+.vtp-knob { position: absolute; left: 38px; top: 38px; width: 44px; height: 44px; border-radius: 50%; background: #f0c060; }
+.vtp-mid { display: grid; gap: 8px; justify-items: center; }
+.vtp-side { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .vtp-side button { padding: 8px 4px; }
+.vtp[data-phase="rec"] .vtp-view { box-shadow: inset 0 0 0 4px #ff3b4f; } .vtp[data-phase="rec"]::after { content: ""; position: absolute; inset: 0; border: 4px solid #ff3b4f; pointer-events: none; }
+@media (orientation: landscape) and (max-height: 520px) { .vtp-line { bottom: 146px; } .vtp-mid { grid-auto-flow: column; justify-content: center; } }
+
+/* ---- which devices work */
+.page-devices { padding-block: 36px 72px; } .dv-head { max-width: 62ch; margin-bottom: 28px; } .anvil-role-dv-sum { font-size: 1.1rem; }
+.dv-split { align-items: start; } .dv-split h2 { margin-top: 0; }
+.dv-check { display: grid; gap: 12px; justify-items: start; } .dv-check p { margin: 0; max-width: 54ch; }
+.dv-check > anvil-dropzone { max-width: 100%; }
+.dv-mount canvas, .vtk-gl, .vtk-view { width: min(100%, 320px) !important; height: auto !important; border-radius: var(--radius-sm); }
+.dv-mount:empty { display: none; }
+.dv-row { display: flex; justify-content: space-between; gap: 24px; padding: 7px 0; min-width: min(320px, 80vw); }
+.dv-dev { padding-block: 13px; } .page-devices .anvil-role-nd-rows > * { border-top: 1px solid var(--c-line); }
+
+/* ---- the line of the week */
+.wk-hero { background: radial-gradient(120% 130% at 18% 20%, #7a1020, #2a0b11 62%, #17090d); color: #fff8ec; overflow: hidden; }
+.wk-in { display: grid; gap: 8px clamp(20px, 5vw, 72px); align-items: end; }
+.wk-face img { display: block; width: min(100%, 460px); margin: 0 auto; }
+.wk-words { padding: 20px 0 48px; align-self: center; } .wk-lead { margin: 0 0 8px; font-size: 1.1rem; color: #f6dfcf; }
+.wk-words h1 { margin: 0 0 18px; } .anvil-role-wk-title { font: 400 clamp(2.6rem, 6vw, 4.8rem)/.98 var(--font-display); color: #fff8ec; }
+.wk-line { display: grid; grid-template-columns: 34px 1fr; gap: 10px; padding: 8px 0; font: 500 clamp(1.15rem, 1.8vw, 1.45rem)/1.4 var(--font-serif); color: #fff8ec; }
+.anvil-role-wk-lines { margin-bottom: 20px; max-width: 34em; } .anvil-role-wk-note { color: #f6dfcf; margin-top: 12px; }
+@media (min-width: 860px) { .wk-in { grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); } .wk-words { padding-top: 48px; } }
+@media (max-width: 859px) { .wk-face img { width: 220px; } }
+.wk-films { padding-block: 36px 72px; } .anvil-role-wk-count { font-size: 1.15rem; font-weight: 600; margin: 0 0 18px; }
+.lp-weekly { text-align: center; margin: 18px 0 0; } .try-week { margin-top: 22px; } .try-as { max-width: 320px; }
+
+/* ---- clips, episodes, poses */
+.sbs, .ep-new, .pose-book { display: grid; gap: 12px; } .sbs p, .ep-new p, .pose-book p { margin: 0; }
+.sbs-video { max-height: 46vh; max-width: 100%; margin: 0 auto; border-radius: var(--radius-sm); background: #000; }
+.anvil-role-ep-list { white-space: pre-line; color: var(--c-muted); }
+.pose-row { flex-wrap: nowrap; padding: 8px 0; } .pose-row > anvil-dropzone { min-width: 0; flex: 1; } .pose-row > anvil-dropzone:last-child { flex: 0 0 auto; }

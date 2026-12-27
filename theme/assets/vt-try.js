@@ -158,11 +158,17 @@
     { id: 'ghost', title: 'Boo', blurb: 'The haunting goes badly', set: 'haunted', tone: 'moonlight', music: 'spooky', cast: ['boo', 'biscuit'],
       script: 'BOO: (angry) I am the ghost of this house!\nBISCUIT: (love) I am a dog. Want to be friends?\nBOO: (shy) Nobody ever asked me that.' }
   ];
-  VT.tryDoc = function (id, swap) {
+  // the line of the week (server: Weekly.py) as one more screen test: one role, three beats
+  VT.weekTest = function (s, char) {
+    var c = VT.CAST_BY[char] ? char : s.char, name = c.toUpperCase(), old = VT.TESTS.filter(function (x) { return x.id === 'weekly'; })[0], t = old || { id: 'weekly' };
+    Object.assign(t, { title: s.title, blurb: 'The line of the week', set: s.set, tone: 'golden', music: s.music, cast: [c], week: s.week, lines: s.lines, script: s.lines.map(function (l) { return name + ': (' + l.emo + ') ' + l.text; }).join('\n') });
+    if (!old) VT.TESTS.push(t); return t;
+  };
+  VT.tryDoc = function (id) {
     var t = VT.TESTS.filter(function (x) { return x.id === id; })[0] || VT.TESTS[0];
     var doc = new VT.Doc({ title: t.title, set: t.set, look: { grade: 'daylight', aspect: '16:9', fps: 24, subs: true }, music: { id: t.music, vol: 0.22 } });
     t.cast.forEach(function (c) { doc.addCast(c); });
-    doc.applyScript(t.script, 'replace'); VT.autoDirect(doc);
+    doc.applyScript(t.script, 'replace'); VT.autoDirect(doc); if (t.week) doc.d.week = t.week;
     doc.undoStack = []; doc.redoStack = [];
     return doc;
   };

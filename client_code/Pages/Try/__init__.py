@@ -19,7 +19,8 @@ CAM_HELP = ("Sit back so your face and hands are in the little window. The toon 
 class Try(TryTemplate):
     """#try[/<test id>]: the screen test. A visitor (no account) picks a tiny scene (VT.TESTS), plays both roles one after
     the other, and watches the cut. Nothing goes to the server until they press "Keep this picture" while signed in:
-    the scene waits on this device (VT.trySave, 7 days). #try/keep finishes that after signing up."""
+    the scene waits on this device (VT.trySave, 7 days). #try/keep finishes that after signing up.
+    #try/weekly is the line of the week (Weekly.py): one role, played as any character."""
 
     def __init__(self, args=(), **properties):
         super().__init__(**properties)
@@ -35,6 +36,7 @@ class Try(TryTemplate):
         self.cam = "off"
         self.shown = False
         self.want = args[0] if args else ""
+        self.week = {}
         self.feel_panel.add_event_handler("x-chip", self._feel)
         self.perform_view.add_event_handler("state", self._state)
         self.perform_view.add_event_handler("kept", self._kept)
@@ -87,10 +89,16 @@ class Try(TryTemplate):
         if self.shown:
             return
         self.shown = True
+        if self.want == "weekly":
+            self._weekly()
+            return
         if self.want in [t["id"] for t in self.tests]:
             self._start(self.want)
             return
         old = vt.VT.tryLoad()  # a promise: Anvil waits
+        if old is not None and old.id == "weekly":  # the line it was made from may be last week's: its title and week are in the document
+            d = json.loads(old.doc)
+            self.tests.append({"id": "weekly", "title": d["title"], "cast": [d["cast"][0]["char"]], "week": d.get("week") or ""})
         if old is None:
             if self.want == "keep":
                 state.toast("There is no screen test on this device to keep. Shoot one here.", "error")
@@ -107,6 +115,20 @@ class Try(TryTemplate):
         self.kept_label.text = "“%s” from last time is still on this device." % self.test["title"]
         self.kept_box.visible = done
 
+    def _weekly(self, char=None):
+        """The line of the week on the stage; char = play it as somebody else (before the first take)."""
+        if not self.week:
+            self.week = anvil.server.call("weekly_get")["scene"]
+            self.as_dd.items = [(c["name"], c["id"]) for c in vt.cast_catalog()]
+            self.as_dd.selected_value = self.week["char"]
+        t = vt.py(vt.VT.weekTest(self.week, char or self.as_dd.selected_value))
+        self.tests = [x for x in self.tests if x["id"] != "weekly"] + [t]
+        self._start("weekly")
+
+    @handle("as_dd", "change")
+    def as_dd_change(self, **event_args):
+        self._weekly(self.as_dd.selected_value)
+
     # ---------------------------------------------------------------- shooting
     def _start(self, test_id):
         self.test = [t for t in self.tests if t["id"] == test_id][0]
@@ -116,6 +138,7 @@ class Try(TryTemplate):
         self.roles = vt.cast_rows(self.doc)
         self.n = 0
         self._show("shoot")
+        self.as_box.visible = test_id == "weekly" and bool(self.week)
         self._load_role()
 
     def _load_role(self):
@@ -150,9 +173,10 @@ class Try(TryTemplate):
         self.keep_button.visible = self.retake_button.visible = st == "review"
         self.keep_button.text = "Print it, next role" if self.n + 1 < len(self.roles) else "Print it, watch the film"
         other = self.roles[self.n - 1]["name"].title() if self.n else ""
-        ready = "Say your lines and act them. The other part comes next." if not self.n else "%s is already on set, acting. Answer them." % other
+        ready = ("Say the line your own way. There is no wrong one." if len(self.roles) == 1 else "Say your lines and act them. The other part comes next.") if not self.n else "%s is already on set, acting. Answer them." % other
         self.state_label.text = {"ready": ready, "countdown": "Quiet on set...", "review": "Playback. Keep it?",
                                  "rec": "Rolling: line %d of %d" % (max(1, info["beat"] + 1), info["beats"])}.get(st, st)
+        self.as_dd.enabled = st == "ready"
         if info.get("micError") and st == "rec":
             self.state_label.text += ". No microphone, so the mouth follows the written line."
         if (info.get("feel") or "") != self.feel:
@@ -216,6 +240,8 @@ class Try(TryTemplate):
         self.watch_note.text = "It is on this device only, for 7 days. Nothing was uploaded."
         self.save_button.text = "Keep this picture" if state.me() else "Keep it (free account)"
         self._show("watch")
+        self.watch_lead.text = ("One line, your way. Keep it, then share it from the studio and it joins everybody's versions of this week." if self.test["id"] == "weekly" else
+                                "Two roles, one actor. Keep it and it opens in the studio, where you can add lines, change the shots, the set and the music, and premiere it.")
         self.player.load(self.doc, self.takes)
 
     @handle("resume_button", "click")
@@ -237,7 +263,7 @@ class Try(TryTemplate):
 
     def _keep(self):
         """Signed in: make the picture and send its takes (movements and voice), then open the studio."""
-        r = state.call("production_new", self.test["title"], self.doc.json())
+        r = state.call("production_new", self.test["title"], self.doc.json(), self.test.get("week") or None)
         if r is None:
             self._watch()
             return

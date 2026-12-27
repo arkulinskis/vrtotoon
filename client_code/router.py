@@ -25,12 +25,17 @@ PAGES = {
     "edit": (None, "Director's chair"),
     "stage": (None, "The stage"),
     "door": (None, "Stage door"),
+    "fix": (None, "Cutting room"),
+    "camera": (None, "Phone camera"),
+    "weekly": (None, "The line of the week"),
+    "devices": (None, "Which devices work"),
+    "check": (None, "Check this device"),
     "profile": ("user", "Your profile"),
     "admin": ("admin", "Admin"),
 }
 NAV = [("home", "The Lot", "film"), ("casting", "Casting", "users"), ("premieres", "Premieres", "star"), ("door", "Headset", "vr")]
 GUEST_NAV = [("try", "Screen test", "clapper"), ("casting", "Casting", "users"), ("premieres", "Premieres", "star")]
-CHROMELESS = {"stage", "door", "live"}  # full-screen pages (the VR stage, the headset keypad)
+CHROMELESS = {"stage", "door", "live", "camera"}  # full-screen pages (the VR stage, the headset keypad)
 APP_NAME = "VRtoToon"
 _r: dict = {"after": "", "listening": False}
 
@@ -73,6 +78,18 @@ def _form(name):
     if name == "door":
         from .Pages.Door import Door
         return Door
+    if name == "fix":
+        from .Pages.Fix import Fix
+        return Fix
+    if name == "camera":
+        from .Pages.Camera import Camera
+        return Camera
+    if name == "weekly":
+        from .Pages.Weekly import Weekly
+        return Weekly
+    if name in ("devices", "check"):
+        from .Pages.Devices import Devices
+        return Devices
     if name == "profile":
         from .Pages.Profile import Profile
         return Profile

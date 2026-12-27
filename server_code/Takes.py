@@ -106,8 +106,8 @@ def save_take(p, owner, meta, motion_json, audio, face_json=None):
 @tables.in_transaction
 def _add(pid, owner_id, row, select, clean):
     """The take and its place in the cut, together: two devices may keep a take at the same moment."""
-    p = app_tables.productions.get_by_id(pid)
-    owner = app_tables.users.get_by_id(owner_id) if owner_id else None
+    p = C.fresh(app_tables.productions, pid)
+    owner = C.fresh(app_tables.users, owner_id) if owner_id else None
     if app_tables.takes.get(production=p, uid=row["uid"]) is not None:
         return None
     t = app_tables.takes.add_row(production=p, owner=owner, created=C.now(), **row)
@@ -233,7 +233,7 @@ def take_delete(pid, uid):
 
 @tables.in_transaction
 def _drop(pid, uid):
-    p = app_tables.productions.get_by_id(pid)
+    p = C.fresh(app_tables.productions, pid)
     t = app_tables.takes.get(production=p, uid=uid)
     if t is not None:
         t.delete()

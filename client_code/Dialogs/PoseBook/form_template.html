@@ -1,0 +1,7 @@
+<div class="ui pose-book">
+  <h2 class="dlg-h">My poses</h2>
+  <p>A key puts a pose under your finger while you act, and on the controller's stick in a headset. It takes the place of the ready-made one there.</p>
+  <anvil-component type="RepeatingPanel" name="pose_panel" prop:item_template="VRtoToon.Items.PoseRow" prop:role='["nd-rows"]'></anvil-component>
+  <anvil-component type="Label" name="none_label" prop:text="None yet. Strike one on the stage and press Save this pose."></anvil-component>
+  <div class="ui-row end"><anvil-component type="Button" name="close_button" prop:text="Done" prop:role='["btn", "btn-primary"]'></anvil-component></div>
+</div>

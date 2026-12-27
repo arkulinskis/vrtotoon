@@ -82,6 +82,14 @@ def name_of(user):
         return "Someone"
 
 
+def fresh(table, row_id) -> typing.Any:
+    """Inside a transaction: the row as it is now. A row deleted meanwhile is an unexpected error, not a silent None."""
+    r = row_by_id(table, row_id)
+    if r is None:
+        raise tables.RowDeleted("It was deleted a moment ago.")
+    return r
+
+
 NAMELESS = "A VRtoToon maker"
 
 

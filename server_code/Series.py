@@ -84,7 +84,7 @@ def series_info(pid):
 
 @tables.in_transaction
 def _episode(pid, name, title):
-    p = app_tables.productions.get_by_id(pid)
+    p = C.fresh(app_tables.productions, pid)
     me = p["owner"]
     s = find(me, pid)
     why = _room(me, s)
