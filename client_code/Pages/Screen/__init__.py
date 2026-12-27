@@ -30,7 +30,10 @@ class Screen(ScreenTemplate):
         window.document.title = p["title"] + " · VRtoToon"
         self.logline.text = p.get("logline") or ""
         self.logline.visible = bool(p.get("logline"))
-        self.credits.text = "A VRtoToon picture by %s · %s" % (p.get("owner") or "a maker", state.plural(p.get("views") or 0, "view"))
+        if str(p.get("share_key") or "").startswith("demo-"):
+            self.credits.text = "Our demo picture"
+        else:
+            self.credits.text = "A VRtoToon picture by %s · %s" % (p.get("owner") or "a maker", state.plural(p.get("views") or 0, "view"))
         custom = p.get("custom") or {}
         cat = {c["id"]: c for c in vt.cast_catalog()}
         cast = []
