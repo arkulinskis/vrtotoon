@@ -528,7 +528,7 @@
 }
 @media (prefers-reduced-motion: reduce) { .lp-bulbs, .hl-dot.on, .booth-light, .lv-dot.on { animation: none; } }
 .prod-actions { flex-wrap: wrap; }
-.prod-actions a.anvil-role-btn, .prod-actions .anvil-role-btn { display: inline-flex !important; width: auto !important; }
+.prod-actions .anvil-role-btn:not(.anvil-visible-false) { display: inline-flex !important; width: auto !important; }
 .ed-main > *, .ed-left, .ed-panel { min-width: 0; }
 .ui-shell.no-chrome .ui-tabbar, .ui-shell.no-chrome.signed-in .ui-tabbar { display: none !important; }
 

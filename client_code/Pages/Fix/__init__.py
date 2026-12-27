@@ -8,7 +8,7 @@ from anvil.js import window
 from ._anvil_designer import FixTemplate
 from ... import router, state, vt
 
-LANGS = [("Language of the lines: automatic", ""), ("The lines are English", "en"), ("The lines are French", "fr")]
+LANGS = [("Language: automatic", ""), ("English", "en"), ("French", "fr")]
 
 
 class Fix(FixTemplate):
@@ -51,7 +51,7 @@ class Fix(FixTemplate):
             self._shut("That take is not in this picture any more.")
             return
         self.row = rows[0]
-        self.lang_dd.selected_value = str(self.doc.d.lang or "")
+        self.lang_dd.selected_value = str(getattr(self.doc.d, "lang", None) or "")
         state.set_attr(self.back_link, "href", router.href("edit", self.pid, "takes"))
         self.title_label.text = "%s in %s" % (self.row["name"].title(), p["title"])
         self.sandbox_label.visible = not self.can_edit
@@ -132,8 +132,6 @@ class Fix(FixTemplate):
             self.mouth_note.text = "The voice and the written line don't match well. Check the words in the script, or the language."
         elif cue:
             self.mouth_note.text = "Pick what the mouth does here. Drag an edge on the strip to move it."
-        elif i["byHand"]:
-            self.mouth_note.text = "Your version is playing."
         elif i["cues"]:
             self.mouth_note.text = "Made from the voice and the words, on this device. Tap a shape on the strip to correct it."
         else:

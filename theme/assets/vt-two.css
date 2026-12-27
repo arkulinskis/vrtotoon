@@ -29,6 +29,7 @@
 .vtr-h { position: absolute; top: 20px; bottom: 0; width: 28px; margin: 0 0 0 -14px; padding: 0; border: 0; background: none; cursor: ew-resize; touch-action: none; }
 .vtr-h::before { content: ""; position: absolute; top: 0; bottom: 0; left: 13px; width: 3px; background: #f0c060; }
 .vtr-h::after { content: ""; position: absolute; top: calc(50% - 17px); left: 5px; width: 18px; height: 34px; border-radius: 6px; background: #f0c060; box-shadow: inset 0 0 0 5px #f0c060, inset 6px 0 0 5px #5a3b06; }
+.vtr-from::after { left: 14px; } .vtr-to::after { left: -4px; }
 .vtr-h:focus-visible { outline: 3px solid #fff8ec; outline-offset: -4px; border-radius: 6px; }
 .vtr-tools { display: grid; gap: 22px clamp(20px, 3vw, 48px); padding: 10px 2px; align-items: start; }
 .vtr-tools p { margin: 0; max-width: 46ch; }
@@ -108,3 +109,6 @@
 .sbs-video { max-height: 46vh; max-width: 100%; margin: 0 auto; border-radius: var(--radius-sm); background: #000; }
 .anvil-role-ep-list { white-space: pre-line; color: var(--c-muted); }
 .pose-row { flex-wrap: nowrap; padding: 8px 0; } .pose-row > anvil-dropzone { min-width: 0; flex: 1; } .pose-row > anvil-dropzone:last-child { flex: 0 0 auto; }
+a.vtr-gold, a.vtr-gold:hover { color: var(--c-accent-ink, var(--c-accent)); }
+.take-tools a.anvil-role-btn { min-height: 0; padding: 7px 13px; font-size: .84rem; }
+select.form-control[disabled], input.form-control[disabled], textarea.form-control[disabled] { background-color: var(--c-surface-2) !important; color: var(--c-muted) !important; opacity: .75; }

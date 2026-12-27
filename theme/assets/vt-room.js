@@ -163,16 +163,16 @@
   R._shake = function (p) { var t = this.take(); if (!t || !t.motion) return null; var k = p + ':' + t.motion.n; if (!(k in this._sh)) this._sh[k] = VT.shake(VT.motionOf(t, p)); return this._sh[k]; };
   R.setClean = function (p, final) {
     p = Math.round(clamp(+p || 0, 0, 100)); var u = this.uid, d = this.doc.d;
-    if (final) { if (this._was !== undefined) { d.clean = this._was; this._was = undefined; } this.doc.change('clean', function (x) { x.clean = Object.assign({}, x.clean); if (p) x.clean[u] = p; else delete x.clean[u]; }); }
-    else { if (this._was === undefined) this._was = d.clean; d.clean = Object.assign({}, d.clean); d.clean[u] = p; this.stage._dirty = true; this._draw(); }
+    if (final) { if (this._was) { d.clean = this._was.v; this._was = null; } this.doc.change('clean', function (x) { x.clean = Object.assign({}, x.clean); if (p) x.clean[u] = p; else delete x.clean[u]; }); }
+    else { if (!this._was) this._was = { v: d.clean }; d.clean = Object.assign({}, d.clean); d.clean[u] = p; this.stage._dirty = true; this._draw(); }
     this._say();
   };
   R.raw = function (on) { this.stage.film.rawView = !!on; this.stage._dirty = true; };
   // ---------------------------------------------------------------- the mouth lane
   R.cues = function () { var t = this.take(); return t && !this.isCam ? VT.cuesOf(this.doc, t) : null; };
   R._put = function (c, final) {
-    var u = this.uid; if (!final) { var d = this.doc.d; if (this._m0 === undefined) this._m0 = d.mouth; d.mouth = Object.assign({}, d.mouth); d.mouth[u] = c; this.stage._dirty = true; this._draw(); return; }
-    if (this._m0 !== undefined) { this.doc.d.mouth = this._m0; this._m0 = undefined; }
+    var u = this.uid; if (!final) { var d = this.doc.d; if (!this._m0) this._m0 = { v: d.mouth }; d.mouth = Object.assign({}, d.mouth); d.mouth[u] = c; this.stage._dirty = true; this._draw(); return; }
+    if (this._m0) { this.doc.d.mouth = this._m0.v; this._m0 = null; }
     c = c && VT.tidyCues(c); this.doc.change('mouth', function (x) { x.mouth = Object.assign({}, x.mouth); if (c && c.length) x.mouth[u] = c; else delete x.mouth[u]; }); this._say();
   };
   R._toTake = function (t) { var tk = this.take(), best = null; this._beats().forEach(function (b) { if (b.start <= t + 0.05) best = b; }); if (!best) best = this._beats()[0]; return VT.clipOf(tk, best.id).off + t - best.start; };

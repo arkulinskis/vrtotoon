@@ -30,7 +30,7 @@ class ProductionCard(ProductionCardTemplate):
         self.card.classes["grade-" + (it.get("grade") or "technicolor")] = True
         sets = {s["id"]: s["name"] for s in vt.set_list()}
         if premiere:
-            self.meta.text = "%s · by %s · %s" % (sets.get(it.get("set"), "Stage 7"), it.get("owner") or "", state.plural(it.get("views") or 0, "view"))
+            self.meta.text = sets.get(it.get("set"), "Stage 7") + " · our demo picture" if it.get("demo") else "%s · by %s · %s" % (sets.get(it.get("set"), "Stage 7"), it.get("owner") or "", state.plural(it.get("views") or 0, "view"))
         else:
             self.meta.text = "%s · %s · %s · %s" % (sets.get(it.get("set"), "Stage 7"), state.plural(it.get("lines") or 0, "line"),
                                                          state.plural(it.get("takes") or 0, "take"), state.ago(it.get("updated")))
