@@ -644,6 +644,7 @@
     if (this.state === 'countdown') { this.state = 'ready'; this._emit(); return; }
     if (this.state !== 'rec') return;
     if (this.part) { this._dropPart(); return; }  // a part is only whole when it ran to its end
+    if (!this._frames.length || this._tau < 0.25) { this._dropPart(); return; }  // pressed twice at the start: nothing was acted yet
     var c = this._cur(); if (c && c.dur == null) c.dur = Math.max(0.4, this._tau - c.start);
     this._run = this._run.slice(0, Math.max(0, this._ri + 1)).filter(function (x) { return x.start != null; });
     this._finish();

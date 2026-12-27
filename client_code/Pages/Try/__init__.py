@@ -24,7 +24,7 @@ class Try(TryTemplate):
 
     def __init__(self, args=(), **properties):
         super().__init__(**properties)
-        self.tests = vt.py(vt.VT.TESTS)
+        self.tests = [t for t in vt.py(vt.VT.TESTS) if t["id"] != "weekly"]  # the line of the week joins VT.TESTS once it was opened
         self.test = {}
         self.doc = vt.NULL
         self.takes = vt.NULL
