@@ -889,7 +889,7 @@
       var A = self.arms[k], h = p[k];
       var tp = h && h.p ? new V3(h.p[0], h.p[1], h.p[2]) : self.handRest[k].clone().add(self.hips.position).sub(new V3(0, P.hipY, 0));
       var tq2 = h && h.q ? new Q(h.q[0], h.q[1], h.q[2], h.q[3]) : null;
-      self._reach(A, tp, tq2, torsoInRoot);
+      self._reach(A, tp, tq2, torsoInRoot, h && h.qw);
       self._handShape(A.H, h && h.g != null ? h.g : 0, h && h.c);
     });
     // legs: walk cycle or crouch
@@ -922,7 +922,7 @@
   };
 
   // two-bone IK in torso space; target position given in actor (root) space
-  Actor.prototype._reach = function (A, targetRoot, targetQ, torsoInRoot) {
+  Actor.prototype._reach = function (A, targetRoot, targetQ, torsoInRoot, qw) {
     var torsoPos = new V3(); this.torso.getWorldPosition(torsoPos); this.root.worldToLocal(torsoPos);
     var inv = torsoInRoot.clone().invert();
     var t = targetRoot.clone().sub(torsoPos).applyQuaternion(inv);
@@ -940,12 +940,12 @@
     A.upper.quaternion.setFromUnitVectors(DOWN, elbow.clone().sub(s).normalize());
     var fdir = hand.clone().sub(elbow).normalize().applyQuaternion(A.upper.quaternion.clone().invert());
     A.fore.quaternion.setFromUnitVectors(DOWN, fdir);
+    A.hand.quaternion.identity();
+    A.hand.rotation.y = -A.side * 0.25;
     if (targetQ) {
-      var chain = A.upper.quaternion.clone().multiply(A.fore.quaternion);
-      A.hand.quaternion.copy(VT.easeWrist(chain.invert().multiply(inv.clone().multiply(targetQ))));
-    } else {
-      A.hand.quaternion.identity();
-      A.hand.rotation.y = -A.side * 0.25;
+      var chain = A.upper.quaternion.clone().multiply(A.fore.quaternion), wq = VT.easeWrist(chain.invert().multiply(inv.clone().multiply(targetQ)));
+      // qw < 1: a blend between a hand that follows its forearm and one with a turn of its own (blendPose), without a jump
+      if (qw != null && qw < 1) A.hand.quaternion.slerp(wq, Math.max(0, qw)); else A.hand.quaternion.copy(wq);
     }
   };
 

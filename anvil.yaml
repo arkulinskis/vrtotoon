@@ -58,6 +58,48 @@ db_schema:
     indexes: []
     server: full
     title: Characters
+  device_reports:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: user
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: device
+      type: string
+    - admin_ui:
+        order: 2
+        width: 200
+      name: kind
+      type: string
+    - admin_ui:
+        order: 3
+        width: 200
+      name: data
+      type: simpleObject
+    - admin_ui:
+        order: 4
+        width: 200
+      name: status
+      type: string
+    - admin_ui:
+        order: 5
+        width: 200
+      name: created
+      type: datetime
+    - admin_ui:
+        order: 6
+        width: 200
+      name: decided
+      type: datetime
+    indexes: []
+    server: full
+    title: Device reports
   error_log:
     client: none
     columns:
@@ -214,6 +256,43 @@ db_schema:
     indexes: []
     server: full
     title: Lifetime purchases
+  poses:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: owner
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: uid
+      type: string
+    - admin_ui:
+        order: 2
+        width: 200
+      name: name
+      type: string
+    - admin_ui:
+        order: 3
+        width: 200
+      name: data
+      type: simpleObject
+    - admin_ui:
+        order: 4
+        width: 200
+      name: slot
+      type: number
+    - admin_ui:
+        order: 5
+        width: 200
+      name: created
+      type: datetime
+    indexes: []
+    server: full
+    title: Poses
   productions:
     client: none
     columns:
@@ -288,9 +367,51 @@ db_schema:
         width: 200
       name: is_demo
       type: bool
+    - admin_ui:
+        order: 14
+        width: 200
+      name: week
+      type: string
     indexes: []
     server: full
     title: Productions
+  series:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: owner
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: name
+      type: string
+    - admin_ui:
+        order: 2
+        width: 200
+      name: kit
+      type: simpleObject
+    - admin_ui:
+        order: 3
+        width: 200
+      name: members
+      type: simpleObject
+    - admin_ui:
+        order: 4
+        width: 200
+      name: created
+      type: datetime
+    - admin_ui:
+        order: 5
+        width: 200
+      name: updated
+      type: datetime
+    indexes: []
+    server: full
+    title: Series
   stage_links:
     client: none
     columns:
@@ -603,21 +724,27 @@ native_deps:
     <link rel="stylesheet" href="_/theme/vt.css?v=84c4d67d91">
     <script src="_/theme/app-kit.js?v=3240841489"></script>
     <script src="_/theme/three.min.js?v=3bfa54fdd7"></script>
-    <script src="_/theme/vt-cast.js?v=b6c704aa9f"></script>
+    <script src="_/theme/vt-cast.js?v=fbd1ee7d7b"></script>
     <script src="_/theme/vt-sets.js?v=f16c14e0eb"></script>
-    <script src="_/theme/vt-film.js?v=891dfbfff1"></script>
-    <script src="_/theme/vt-stage.js?v=74b984353d"></script>
+    <script src="_/theme/vt-film.js?v=3a8de0c0e8"></script>
+    <script src="_/theme/vt-stage.js?v=bf35d97d18"></script>
     <script src="_/theme/vt-timeline.js?v=e75e34b3a3"></script>
-    <script src="_/theme/vt-xr.js?v=9b20f7c04e"></script>
-    <script src="_/theme/vt-live.js?v=399965585f"></script>
+    <script src="_/theme/vt-xr.js?v=a2222ac5ab"></script>
+    <script src="_/theme/vt-live.js?v=c7713aa60f"></script>
     <script src="_/theme/vt-face.js?v=ba4cbf4113"></script>
     <script src="_/theme/vt-cam.js?v=695431036a"></script>
-    <script src="_/theme/vt-export.js?v=826d69fb2b"></script>
+    <script src="_/theme/vt-export.js?v=7c997204dc"></script>
     <script src="_/theme/vt-ui.js?v=73a70350cf"></script>
     <script src="_/theme/vt-ed.js?v=e4a09b00db"></script>
     <script src="_/theme/vt-gif.js?v=4fe5ffceb7"></script>
     <script src="_/theme/vt-try.js?v=ef7c1bdd57"></script>
     <script src="_/theme/vt-own.js?v=6aa546dac6"></script>
+    <script src="_/theme/vt-fix.js?v=238611dbed"></script>
+    <script src="_/theme/vt-pose.js?v=a1eb198716"></script>
+    <script src="_/theme/vt-mouth.js?v=759e687451"></script>
+    <script src="_/theme/vt-phone.js?v=9d393b2b9f"></script>
+    <script src="_/theme/vt-check.js?v=c271759e32"></script>
+    <script src="_/theme/vt-bts.js?v=147a7eea38"></script>
 package_name: VRtoToon
 runtime_options:
   client_version: '3'

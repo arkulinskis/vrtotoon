@@ -25,6 +25,7 @@
       setTimeout(fin, ms || 3000);
     });
   }
+  VT.rtcGathered = gathered;
   function play(video) { var p = video.play(); if (p && p.catch) p.catch(function () {}); }
 
   /* ------------------------------------------------------------------ the computer (viewer) */

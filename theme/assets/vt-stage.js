@@ -201,6 +201,7 @@
     this.pose(t);
     this.set.update(this.playing || this.mode === 'hero' ? t : performance.now() / 1000);
     this.draw();
+    if (this.hooks.afterDraw) this.hooks.afterDraw();
     this._dirty = false;
   };
   // put every actor and the film camera where they are at time t
@@ -214,7 +215,7 @@
       a.root.position.set(st.x, 0, st.z); a.root.rotation.set(0, st.rot, 0);
       a.setPose(st.pose);
     });
-    var cm = this.film.camera(t, this.actors, this._frameAspect());
+    var cm = (this.hooks.camera && this.hooks.camera(t)) || this.film.camera(t, this.actors, this._frameAspect());
     this.cam.position.copy(cm.pos); this.cam.up.set(0, 1, 0); this.cam.lookAt(cm.look);
     if (cm.roll) this.cam.rotateZ(cm.roll);
     this.cam.fov = cm.fov; this.cam.updateProjectionMatrix();
@@ -361,6 +362,7 @@
       if (a > 0) {
         txt('VRTOTOON PICTURES PRESENTS', fr.x + fr.w / 2, fr.y + fr.h * 0.36, 11, '600 # "DM Sans", sans-serif', '#f0c060', a, 4);
         txt(d.title || 'Untitled', fr.x + fr.w / 2, fr.y + fr.h * 0.5, d.title && d.title.length > 22 ? 30 : 40, '400 # "Bebas Neue", Impact, sans-serif', '#fff8ec', a, 2);
+        if (d.series && d.series.name) txt((d.series.name === d.title ? '' : d.series.name + ' \u00b7 ') + 'Episode ' + (d.series.ep || 1), fr.x + fr.w / 2, fr.y + fr.h * 0.5 + 34 * s, 13, '500 # "DM Sans", sans-serif', '#f0c060', a, 1);
       }
       var e = Math.min(1, (t - (total - 1.6)) / 0.5);
       if (e > 0) txt('THE END', fr.x + fr.w / 2, fr.y + fr.h * 0.5, 34, 'italic 400 # "Playfair Display", Georgia, serif', '#fff8ec', e * Math.min(1, (total - t) / 0.3 + 0.2));

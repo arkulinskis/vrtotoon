@@ -100,7 +100,9 @@
     this.setRange(o.from, o.to);
     this._input(el);
     this.others = o.others !== false;
-    this.takes.loadAll().then(function () { st.refresh(); self._emit(); });
+    this.eyeline = o.eyeline !== false; this.signs = false;
+    if (VT.Snapper) { this.snap = new VT.Snapper(); this.setPoses(o.poses); }
+    this.takes.loadAll().then(function () { st.refresh(); if (self._wantPart) self.setPart(self._wantPart.a, self._wantPart.b, self._wantPart.o); self._emit(); });
     this._emit();
   }
   VT.Perform = Perform;
@@ -117,7 +119,8 @@
     var st = this.stage;
     if (this.actor && st.live[this.actor]) delete st.live[this.actor];
     if (this.actor && st.actors[this.actor]) st.actors[this.actor].firstPerson(false);
-    this.actor = aid;
+    this.actor = aid; this.part = null; this._marksOff();
+    if (this.snap) { this.snap = new VT.Snapper(); this._pose = null; }
     var self = this;
     st.live[aid] = function (a, t) { self._livePose(a, t); };
     if (this.mode !== 'flat' && st.actors[aid]) st.actors[aid].firstPerson(true);
@@ -134,6 +137,80 @@
     var i = from ? beats.indexOf(from) : 0, j = to ? beats.indexOf(to) : beats.length - 1;
     this.range = beats.slice(Math.max(0, i), Math.max(0, j) + 1);
     this._emit();
+  };
+  /* ---- a part again: film seconds a..b are acted again, with 1.4 s of the film before it to get into the movement.
+     o = {voice: 'new' | 'keep'}; keep = your recorded voice stays and only the body is new. null = whole beats again */
+  Perform.prototype.setPart = function (a, b, o) {
+    if (this.state === 'rec' || this.state === 'countdown') return false;
+    if (a == null) { this.part = null; this._wantPart = null; this._marksOff(); this._emit(); return true; }
+    this._wantPart = { a: a, b: b, o: o };
+    var st = this.stage, plan = VT.partPlan ? VT.partPlan(st.film, this.actor, a, b) : null;
+    if (!plan) { this.part = null; this._emit(); return false; }
+    var mine = plan.clips.some(function (c) { return c.line; }), L = st.film.L, self = this;
+    // does my own line sound inside the part? Only then is there a voice to choose
+    var speaks = plan.clips.some(function (c) { var x = L.by[c.beat]; return c.line && x.start < plan.b && x.end > plan.a; });
+    var had = plan.clips.some(function (c) { var s = c.line && st.film.source(self.actor, L.by[c.beat]); return !!(s && s.take.buffer); });
+    this.part = { a: plan.a, b: plan.b, plan: plan, mine: mine, speaks: speaks, had: had, voice: !speaks || (o && o.voice === 'keep' && had) ? 'keep' : 'new', pre: Math.min(1.4, plan.a) };
+    this.range = plan.beats.slice();
+    this._emit();
+    return true;
+  };
+  Perform.prototype.setPartVoice = function (v) { if (this.part && this.state === 'ready' && this.part.speaks) { this.part.voice = v === 'keep' && this.part.had ? 'keep' : 'new'; this._emit(); } };
+  Perform.prototype._marksOff = function () { if (this._marks) this._marks.hide(); };
+  Perform.prototype._showMarks = function () {
+    var p = this.part, st = this.stage, a = st.actors[this.actor];
+    if (!p || !a || !VT.startMarks || !this._live0 || !(this.state === 'ready' || this.state === 'countdown' || (this.state === 'rec' && this._filmT() < p.a))) { this._marksOff(); return; }
+    if (!this._marks) this._marks = VT.startMarks(st.scene, a.def.build.h);
+    var t = this._filmT(), old = st.film.perform(a, this.actor, t, { t: t, seed: 4 }, true);
+    this._marks.set(a.root, { head: old.head, l: old.l, r: old.r }, this._live0);
+  };
+
+  /* ---- poses to snap into (vt-pose.js): eight on the keys T Y U I G H J K, on a held thumbstick, and on hand signs */
+  Perform.prototype.setPoses = function (list) {  // [{id, slot 1..8, ...}] of your own; the ready-made ones fill the other slots
+    var own = (list || []).filter(function (p) { return VT.poseOk(p); }), slots = VT.POSE_SLOTS.map(function (id) { return VT.POSE_BY[id]; });
+    own.forEach(function (p) { if (p.slot >= 1 && p.slot <= 8) slots[p.slot - 1] = p; });
+    this.poses = own; this.slots = slots; this._emit();
+  };
+  Perform.prototype.setPose = function (id) {  // the same pose again, or null, lets go
+    if (!this.snap) return;
+    var def = id ? VT.POSE_BY[id] || this.poses.filter(function (p) { return p.id === id; })[0] || null : null;
+    if (def && this._pose === def) def = null;
+    this._pose = def; this.snap.to(def); this._emit();
+  };
+  Perform.prototype.setSigns = function (on) { this.signs = !!on; this._emit(); };
+  Perform.prototype.savePose = function (now) {
+    if (this.state === 'rec' || this.state === 'countdown' || this._shotIn) return;
+    this._shotIn = now ? 0.01 : 3; this._emit();
+  };
+  Perform.prototype._takePose = function () {
+    var a = this.stage.actors[this.actor], fr = this._live0; this._shotIn = null;
+    if (!a || !fr || !VT.poseFrom) { this._emit(); return; }
+    var def = VT.poseFrom(a, fr, 'My pose ' + (this.poses.length + 1));
+    this.flash = 'Pose kept: ' + def.name; this._flashT = performance.now() + 2500;
+    if (this.o.onPose) this.o.onPose(def);
+    this._emit();
+  };
+  // hand signs, while tracked hands perform: hold one half a second (peace, OK, rock, thumbs up = poses 1 to 4; an open hand lets go)
+  Perform.prototype._watchSigns = function (fr, dt) {
+    if (!this.signs || !this.snap || !fr) { this._sign = null; return; }
+    var map = { 4: 0, 5: 1, 6: 2, 3: 3 }, g = null, open = true;
+    ['l', 'r'].forEach(function (k) { var h = fr[k]; if (!h || !h.c) return; if (map[h.g] != null) g = h.g; if (h.g !== 0) open = false; });
+    var key = g != null ? 's' + g : open ? 'open' : null;
+    if (!this._sign || this._sign.k !== key) { this._sign = { k: key, t: 0, done: false }; return; }
+    this._sign.t += dt;
+    if (key && !this._sign.done && this._sign.t > 0.5) { this._sign.done = true; if (g != null) { var d = this.slots[map[g]]; if (this._pose !== d) this.setPose(d.id); } else if (this._pose) this.setPose(null); }
+  };
+  Perform.prototype.setEyeline = function (on) { this.eyeline = !!on; this._emit(); };
+  // whoever this role is talking to right now, and where their head is
+  Perform.prototype._partner = function () {
+    var st = this.stage, t = this._filmT(), id = st.film.partner(this.actor, t), a = id && id !== this.actor && st.actors[id];
+    if (!a) return null;
+    var b = st.film.L.beatAt(t), h = a.root.localToWorld(a.headRest.clone()).divideScalar(st.scene.scale.x || 1);
+    return { id: id, a: a, head: h, played: !!(b && st.film.source(id, b)) || st.film.L.beats.some(function (x) { return !!st.film.source(id, x); }) };
+  };
+  Perform.prototype._lookAt = function (P, pl) {  // a world point in the performer's own space
+    var dx = P.x - pl.x, dz = P.z - pl.z, c = Math.cos(-pl.f), s = Math.sin(-pl.f);
+    return [dx * c + dz * s, P.y, -dx * s + dz * c];
   };
   Perform.prototype.myLines = function () {
     var a = this.actor;
@@ -319,7 +396,7 @@
   /* ---- the desk puppet (shared with the live stage and the landing page, vt-try.js)
      The mouse sets targets; springs carry the head, both hands and the body there, so a quick flick swings through and
      settles like a puppet on strings. The other hand answers with a smaller move of its own. */
-  VT.newPuppet = function () { return { mx: 0.4, my: 0.1, down: false, point: false, yaw: 0, pitch: 0, lean: 0, feel: null, both: false, s: {} }; };
+  VT.newPuppet = function () { return { lookYaw: 0, lookPitch: 0, mx: 0.4, my: 0.1, down: false, point: false, yaw: 0, pitch: 0, lean: 0, feel: null, both: false, s: {} }; };
   function spring(P, k, to, dt, stiff, damp) {
     var s = P.s[k] || (P.s[k] = { x: to, v: 0 });
     for (var left = Math.min(0.1, dt); left > 0; left -= 1 / 120) {
@@ -333,7 +410,7 @@
     level = level || 0;
     var base = VT.proceduralPose(a, { t: now, seed: 4, speaking: level > 0.15, talk: level });
     var X = spring(P, 'mx', P.mx, dt, 190, 19), Y = spring(P, 'my', P.my, dt, 190, 19);
-    var yawS = spring(P, 'yaw', P.yaw + P.mx * 16, dt, 90, 15), pitchS = spring(P, 'pitch', P.pitch - P.my * 9, dt, 90, 15);
+    var yawS = spring(P, 'yaw', P.yaw + P.mx * 16 + (P.lookYaw || 0), dt, 90, 15), pitchS = spring(P, 'pitch', P.pitch - P.my * 9 + (P.lookPitch || 0), dt, 90, 15);
     var lean = spring(P, 'lean', P.lean, dt, 70, 12), grab = spring(P, 'grab', P.down ? 1 : 0, dt, 260, 26);
     var sh = a.P.hipY + a.P.torsoH * 0.8, tw = a.P.torsoW, reach = a.P.upper + a.P.fore;
     var gr = P.down ? 1 : P.point ? 2 : P.shapeR != null ? P.shapeR : 7;
@@ -373,8 +450,11 @@
     return out;
   };
   Perform.prototype._readPuppet = function () {
-    var a = this.stage.actors[this.actor];
-    return a ? VT.puppetPose(a, this._puppet, this._level) : null;
+    var a = this.stage.actors[this.actor], P = this._puppet; if (!a) return null;
+    // the head turns towards the person you talk to; the mouse and A / D still turn it from there
+    var pr = this.eyeline ? this._partner() : null; P.lookYaw = P.lookPitch = 0;
+    if (pr) { var lk = this._lookAt(pr.head, this.stage.film.place(this.actor, this._filmT(), true)), hr = a.headRest; P.lookYaw = VT.clamp(Math.atan2(lk[0], lk[2]) / D2R, -60, 60) * 0.7; P.lookPitch = VT.clamp(-Math.atan2(lk[1] - hr.y, Math.hypot(lk[0], lk[2])) / D2R, -22, 22) * 0.7; }
+    return VT.puppetPose(a, P, this._level);
   };
   /* the face the performer acts right now: the camera's (webcam puppet) or the feeling they picked (desk puppet);
      null = the script's feelings drive the face, as always. Smoothed; {lidL .. gy} */
@@ -421,6 +501,12 @@
         var n = +dg[1] - 1, k2 = ev.shiftKey ? 'shapeL' : 'shapeR';
         P[k2] = P[k2] === n ? null : n;
       }
+      var pk = VT.POSE_KEYS ? VT.POSE_KEYS.indexOf(ev.code) : -1;  // T Y U I G H J K: snap into a pose; a tap keeps it, a long press lets go with the key
+      if (pk >= 0 && self.snap && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+        if (on && !ev.repeat) { self._poseAt = performance.now(); self.setPose(self.slots[pk].id); }
+        if (!on && self._pose === self.slots[pk] && performance.now() - (self._poseAt || 0) > 450) self.setPose(null);
+      }
+      if (on && ev.code === 'KeyP' && !ev.repeat && !ev.ctrlKey && !ev.metaKey) self.savePose();
       if (on && ev.code === 'Space' && !ev.repeat) { ev.preventDefault(); self.primary(); }
     };
     el.addEventListener('pointermove', this._onMove);
@@ -437,6 +523,13 @@
     var ax = gp.axes && gp.axes.length >= 4 ? gp.axes[2] : 0;
     now.left = ax < -0.7; now.right = ax > 0.7;
     if (now.a && !last.a) this.primary();
+    if (this.snap && (this.state === 'rec' || this.state === 'countdown')) {  // while acting, a held stick is a pose: right hand 1-4, left hand 5-8 (up, right, down, left)
+      var sx = gp.axes && gp.axes.length >= 4 ? gp.axes[2] : 0, sy = gp.axes && gp.axes.length >= 4 ? gp.axes[3] : 0, far = Math.hypot(sx, sy);
+      now.dir = far > 0.7 ? (Math.abs(sy) > Math.abs(sx) ? (sy < 0 ? 0 : 2) : (sx > 0 ? 1 : 3)) : far > 0.4 ? last.dir : null;
+      if (now.dir == null) now.dir = -1;
+      var was = last.dir == null ? -1 : last.dir;
+      if (now.dir !== was) { var sl = now.dir < 0 ? null : this.slots[now.dir + (info.hand === 'left' ? 4 : 0)]; if (sl) { if (this._pose !== sl) this.setPose(sl.id); } else if (this._pose) this.setPose(null); }
+    }
     if (now.b && !last.b) { if (this.state === 'review') this.retake(); else if (this.state === 'rec') this.cut(); }
     if ((now.left && !last.left) || (now.right && !last.right)) { if (this.state === 'ready' || this.state === 'review') { if (this.state === 'review') this.discard(); this.cycleRole(now.left ? -1 : 1); } }
     this._lastBtn[id] = now;
@@ -444,6 +537,7 @@
   // the one big button: Action! -> next line -> (last line) cut; in review: keep
   Perform.prototype.primary = function () {
     if (this.state === 'ready') this.action();
+    else if (this.state === 'rec' && this.part) this.cut();
     else if (this.state === 'rec') { var cur = this._cur(); if (cur && cur.mine && cur.speaking) this._endLine(); else if (cur && cur.mine) this._endLine(true); else this.cut(); }
     else if (this.state === 'review') this.keep();
   };
@@ -474,14 +568,15 @@
   Perform.prototype.action = function () {
     var self = this;
     if (this.state !== 'ready' || !this.range.length) return;
-    this.discard();
+    this.discard(); this._shotIn = null;
     this.state = 'countdown'; this._count = 3.0; this._noise = [];
     this._emit();
-    this._mic().then(function () { self._emit(); });
+    if (this.bts && this.bts.ready) this.bts.ready();
+    if (!this.part || this.part.voice === 'new') this._mic().then(function () { self._emit(); });
   };
   Perform.prototype._startRec = function () {
     var self = this, d = this.doc.d, L = this.stage.film.L;
-    this.state = 'rec'; this._tau = 0; this._frames = []; this._mouth = []; this._acc = 0; this._faces = [];
+    this.state = 'rec'; this._tau = 0; this._recAt = 0; this._frames = []; this._mouth = []; this._acc = 0; this._faces = [];
     this._camPass = this.mode === 'flat' && this._camLive();
     var nf = this._noise.length ? this._noise.slice().sort(function (a, b) { return a - b; })[Math.floor(this._noise.length * 0.6)] : 0.004;
     this._thresh = Math.max(0.012, nf * 3.2);
@@ -494,14 +589,17 @@
     });
     this._ri = -1; this._next = PREROLL;
     VT.sfxBuffer('clapper').then(function (buf) { if (!buf) return; var ctx = VT.audioCtx(), s = ctx.createBufferSource(); s.buffer = buf; s.connect(ctx.destination); s.start(); });
+    if (this.bts) this.bts.begin(function () { return self._tau; });
+    if (this.part) { this._ri = 0; this._next = null; this._playPart(); }
     // record the voice
-    this._chunks = [];
-    if (this._stream && window.MediaRecorder) {
+    this._chunks = []; this._rec = null;
+    if (this._stream && window.MediaRecorder && (!this.part || this.part.voice === 'new')) {
       var mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].filter(function (m) { return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m); })[0] || '';
       try {
         this._rec = new MediaRecorder(this._stream, mime ? { mimeType: mime } : undefined);
         this._rec.ondataavailable = function (e) { if (e.data && e.data.size) self._chunks.push(e.data); };
         this._rec.start(500);
+        this._recAt = Math.max(0, performance.now() - (this._tickAt || performance.now())) / 1000;  // measured: the recording begins with this call, the browser only says so later
       } catch (e) { console.warn(e); this._rec = null; }
     }
     this._emit();
@@ -544,9 +642,54 @@
   Perform.prototype.cut = function () {
     if (this.state === 'countdown') { this.state = 'ready'; this._emit(); return; }
     if (this.state !== 'rec') return;
+    if (this.part) { this._dropPart(); return; }  // a part is only whole when it ran to its end
     var c = this._cur(); if (c && c.dur == null) c.dur = Math.max(0.4, this._tau - c.start);
     this._run = this._run.slice(0, Math.max(0, this._ri + 1)).filter(function (x) { return x.start != null; });
     this._finish();
+  };
+  /* ---- a part again: the film's own clock runs, everyone else plays, my old voice sounds outside the part */
+  Perform.prototype._playPart = function () {
+    var self = this, p = this.part, st = this.stage, film = st.film, ctx = VT.audioCtx(), t0 = p.a - p.pre, when = ctx.currentTime + 0.02, end = p.b + 0.6;
+    this._playing = [];
+    if (!this.others) return;
+    film.L.beats.forEach(function (b) {
+      var src = b.kind === 'line' && b.who && b.end > t0 && b.start < end ? film.source(b.who, b) : null; if (!src) return;
+      film.takes.load(src.uid).then(function (tk) {
+        if (!tk || !tk.buffer || self.state !== 'rec') return;
+        var cast = self.doc.actor(b.who) || {}, ch = VT.voiceChain(ctx, cast.fx || 'none'), g = ctx.createGain(), s = ctx.createBufferSource(), from = Math.max(t0, b.start), at = when + from - t0;
+        ch.output.connect(g); g.connect(ctx.destination); s.buffer = tk.buffer; s.connect(ch.input);
+        if (b.who === self.actor && p.voice === 'new') { g.gain.setValueAtTime(p.a > from ? 1 : 0, 0); g.gain.setTargetAtTime(0, when + p.a - t0 - 0.05, 0.015); g.gain.setTargetAtTime(1, when + p.b - t0 + 0.05, 0.03); }
+        var late = Math.max(0, ctx.currentTime - at), dur = b.end + 0.1 - from - late; if (dur > 0.05) { s.start(Math.max(ctx.currentTime, at), src.clip.off + from - b.start + late, dur); self._playing.push(s); }
+      });
+    });
+  };
+  Perform.prototype._hush = function () { (this._playing || []).forEach(function (s) { try { s.stop(); } catch (e) {} }); this._playing = []; };
+  Perform.prototype._dropPart = function () {
+    this._hush(); if (this._rec && this._rec.state !== 'inactive') { this._rec.onstop = null; try { this._rec.stop(); } catch (e) {} }
+    if (this.bts) this.bts.end(null);
+    this.state = 'ready'; this._run = null; this._emit();
+  };
+  Perform.prototype._finishPart = function () {
+    var self = this, p = this.part, a = this.stage.actors[this.actor], uid = VT.uid('t'), n = this._frames.length / VT.FRAME;
+    this._hush(); this.state = 'joining';
+    if (this.bts) this.bts.end(uid, { from: p.pre - (p.a - p.plan.A) });
+    var motion = { fps: FPS, n: n, k: VT.FRAME, f: Float32Array.from(this._frames), m: '' }, S = this._faces, hits = this._faceHit || 0; this._faceHit = 0;
+    var old = p.plan.beats.map(function (id) { var s = self.stage.film.source(self.actor, self.stage.film.L.by[id]); return s && s.uid; }).filter(Boolean);
+    var clean = old.length ? Math.max.apply(null, old.map(function (u) { return VT.cleanOf(self.doc, u); })) : 0;
+    var go = function (buf) {
+      return VT.spliceTake({ film: self.stage.film, actor: a, aid: self.actor, plan: p.plan, uid: uid, source: self.mode === 'flat' ? (self._camPass ? 'cam' : 'desk') : 'vr', motion: motion, t0: p.a - p.pre,
+        buffer: buf, bufferAt: p.a - p.pre + self._recAt, faces: hits >= Math.max(6, n * 0.15) ? S : null, camMouth: self._camPass && !buf })
+        .then(function (pass) { pass.clean = clean; self.pass = pass; self.state = 'review'; self._previewPass(); self._emit(); });
+    };
+    var fail = function (e) { console.warn('joining the part', e); self._micError = 'That part could not be joined. Try it again.'; self.state = 'ready'; self._emit(); };
+    this._emit();
+    if (this._rec && this._rec.state !== 'inactive') {
+      this._rec.onstop = function () {
+        if (!self._chunks.length) { go(null).catch(fail); return; }
+        new Blob(self._chunks, { type: self._chunks[0].type || 'audio/webm' }).arrayBuffer().then(function (ab) { return new Promise(function (res) { VT.audioCtx().decodeAudioData(ab, res, function () { res(null); }); }); }).then(go).catch(fail);
+      };
+      this._rec.stop();
+    } else go(null).catch(fail);
   };
   Perform.prototype._finish = function () {
     var self = this;
@@ -566,6 +709,7 @@
       return { beat: r.id, off: Math.round(r.start * 1000) / 1000, dur: Math.round(r.dur * 1000) / 1000, line: !!r.mine };
     });
     this.pass = { uid: VT.uid('t'), actor: this.actor, source: this.mode === 'flat' ? (this._camPass ? 'cam' : 'desk') : 'vr', clips: clips, dur: this._tau, motion: motion, mic: !!this._stream, face: this._packFace(n) };
+    if (this.bts) this.bts.end(this.pass.uid, { from: 0 });
     var done = function () {
       self.pass.audio = self._chunks.length ? new Blob(self._chunks, { type: self._chunks[0].type || 'audio/webm' }) : null;
       self._previewPass();
@@ -580,20 +724,22 @@
     if (!p) return;
     this._prevSel = JSON.parse(JSON.stringify(this.doc.d.sel));
     var tk = this.takes.add({ uid: p.uid, actor: p.actor, clips: p.clips, motion: p.motion, source: p.source, temp: true });
+    if (p.clean) { this.doc.d.clean = Object.assign({}, this.doc.d.clean); this.doc.d.clean[p.uid] = p.clean; }
     if (p.face) tk.face = VT.unpackFace(Object.assign({}, p.face));
     var go = function () {
       p.clips.forEach(function (c) { self.doc.d.sel[c.beat + '|' + p.actor] = p.uid; });
-      delete st.live[self.actor];
+      delete st.live[self.actor]; st.film.livePos = null;
       st.muted = false;
       st.refresh();
       var first = st.film.L.by[p.clips[0] && p.clips[0].beat];
-      st.seek(Math.max(0, (first ? first.start : 0) - 0.5));
+      st.seek(Math.max(0, self.part ? self.part.a - 1.2 : (first ? first.start : 0) - 0.5)); self._stopAt = self.part ? self.part.b + 1.2 : null;
       st.play();
       self._emit();
     };
-    if (p.audio) {
+    if (p.buffer) { tk.buffer = p.buffer; if (VT.addCues) VT.addCues(p, this.doc, p.buffer); go(); }
+    else if (p.audio) {
       p.audio.arrayBuffer().then(function (ab) { return new Promise(function (res) { VT.audioCtx().decodeAudioData(ab, res, function () { res(null); }); }); })
-        .then(function (buf) { tk.buffer = buf; if (buf) p.motion.m = VT.analyzeVoice(buf, FPS); go(); });
+        .then(function (buf) { tk.buffer = buf; if (buf) { p.motion.m = VT.analyzeVoice(buf, FPS); if (VT.addCues) VT.addCues(p, self.doc, buf); } go(); });
     } else go();
   };
   Perform.prototype._endReview = function () {
@@ -608,9 +754,10 @@
     var p = this.pass;
     this.takes.map[p.uid].temp = false;
     this._endReview();
-    this.state = 'ready'; this.pass = null;
+    this.state = 'ready'; this.pass = null; this._stopAt = null;
     this.doc.emit('sel');
     this.stage.refresh();
+    if (this.part) this.setPart(this.part.a, this.part.b, { voice: this.part.voice });
     if (this.o.onPass) this.o.onPass(p);
     this._emit();
     return p;
@@ -618,7 +765,9 @@
   Perform.prototype.discard = function () {
     if (!this.pass) return;
     if (this._prevSel) this.doc.d.sel = this._prevSel;
-    this.takes.remove(this.pass.uid);
+    this.takes.remove(this.pass.uid); this._stopAt = null;
+    if (this.bts) this.bts.forget(this.pass.uid);
+    if (this.pass.clean && this.doc.d.clean) delete this.doc.d.clean[this.pass.uid];
     this.pass = null;
     this._endReview();
     this.state = 'ready';
@@ -630,9 +779,11 @@
   /* ------------------------------------------------------------------ every frame */
   Perform.prototype._filmT = function () {
     var c = this._cur();
+    if (this.part && this.state !== 'review') return Math.max(0, this.part.a - this.part.pre + (this.state === 'rec' ? this._tau : 0));
     if (this.state === 'rec' && c) {
       var local = this._tau - c.start;
-      return c.filmStart + Math.min(local, c.mine ? Math.max(c.plan, local) : c.plan + c.gap);
+      // a line of mine that runs longer than planned: the film waits at its end (my partner listens on) instead of starting the next beat
+      return c.filmStart + Math.min(local, c.mine ? Math.max(0.1, c.plan + Math.min(c.gap, 0) - 0.02) : c.plan + c.gap);
     }
     if (this.state === 'rec' && this._run && this._run[0]) return Math.max(0, this._run[0].filmStart - PREROLL + this._tau);
     if (this.state === 'review') return this.stage.time;
@@ -644,6 +795,12 @@
     var dt = this._tickAt ? Math.min(0.5, (nowMs - this._tickAt) / 1000) : 0; this._tickAt = nowMs;  // real time: the voice recorder runs on the wall clock
     if (this.mode === 'ar' && st.set.setAR && !st.set.ar) st.set.setAR(true);  // a new set arrived mid-session
     if (this.mode !== 'flat' && this._needCalib) { this._needCalib--; if (!this._needCalib && this._calibrate() === false) this._needCalib = 10; }
+    if (this._stopAt && this.state === 'review' && st.playing && st.time >= this._stopAt) { this._stopAt = null; st.pause(); }
+    if (this._shotIn) { var was = Math.ceil(this._shotIn); this._shotIn -= dt; if (this._shotIn <= 0) this._takePose(); else if (Math.ceil(this._shotIn) !== was) this._emit(); }
+    if (this.flash && nowMs > this._flashT) { this.flash = ''; this._emit(); }
+    var hc = this.state === 'rec' && !this.part ? this._cur() : null;
+    st.film.holdX = hc && hc.mine ? Math.max(0, this._tau - hc.start - hc.plan) : 0;
+    this._watchSigns(this._live0, dt);
     var lv = this._listen();
     this._level = VT.clamp((lv.rms - (this._thresh || 0.012) * 0.6) * 18, 0, 1);
     if (this.state === 'countdown') {
@@ -656,9 +813,10 @@
     if (this.state === 'rec') {
       var test = window.VT_TEST || {};
       this._tau += dt * (test.speed || 1);
+      if (this.part && this._filmT() >= Math.min(this.part.b + 0.6, st.film.total) - 1e-3) { this._finishPart(); return; }
       // pre-roll, then the beats one after another
-      if (this._ri < 0 && this._tau >= this._next) this._advance();
-      var c = this._cur();
+      if (!this.part && this._ri < 0 && this._tau >= this._next) this._advance();
+      var c = this.part ? null : this._cur();
       if (c && c.mine) {
         var local = this._tau - c.start;
         // no microphone (none, or blocked): your line lasts as long as reading it would, or until you press Next line
@@ -683,7 +841,12 @@
     if (this.state !== 'review') { st.time = this._filmT(); st._dirty = true; }
     this._live = null;
   };
-  Perform.prototype._read = function () { return this.mode !== 'flat' ? this._readXR() : this._camLive() ? this._readCam() : this._readPuppet(); };
+  Perform.prototype._read = function () {
+    var fr = this.mode !== 'flat' ? this._readXR() : this._camLive() ? this._readCam() : this._readPuppet(), a = this.stage.actors[this.actor], now = performance.now();
+    if (!fr || !this.snap || !a) return (this._live0 = fr);
+    var dt = this._snapAt ? Math.min(0.1, (now - this._snapAt) / 1000) : 0; this._snapAt = now;
+    return (this._live0 = this.snap.step(a, fr, dt));
+  };
 
   /* ------------------------------------------------------------------ the webcam puppet (vt-cam.js) */
   Perform.prototype._camLive = function () { return !!(this._cam && this._cam.state === 'live'); };
@@ -722,9 +885,11 @@
     var f = this._frames;
     function v(x, n) { for (var i = 0; i < n; i++) f.push(x && x[i] != null ? x[i] : 0); }
     var a = this.stage.actors[this.actor];
-    var rest = { l: a.handRest.l, r: a.handRest.r };
+    var rest = { l: a.handRest.l, r: a.handRest.r }, self = this;
+    // a hand that follows its forearm has no turn of its own: record the turn the rig gave it on screen
+    var own = function (k, h) { if (h.q && (h.qw == null || h.qw >= 0.999)) return h.q; var rq = a.root.getWorldQuaternion(new T.Quaternion()).invert().multiply(a.arms[k].hand.getWorldQuaternion(new T.Quaternion())); return [rq.x, rq.y, rq.z, rq.w]; };
     v(fr.head.p, 3); v(fr.head.q || [0, 0, 0, 1], 4);
-    ['l', 'r'].forEach(function (k) { var h = fr[k] || { p: [rest[k].x, rest[k].y, rest[k].z] }; v(h.p, 3); v(h.q || [0, 0, 0, 1], 4); });
+    ['l', 'r'].forEach(function (k) { var h = fr[k] || { p: [rest[k].x, rest[k].y, rest[k].z] }; v(h.p, 3); v(own(k, h), 4); });
     f.push(fr.l && fr.l.g || 0); f.push(fr.r && fr.r.g || 0);
     ['l', 'r'].forEach(function (k) { var h = fr[k] || {}; v(h.c || VT.handCurls(h.g || 0), 4); });
   };
@@ -741,6 +906,8 @@
     p.face = VT.faceOf(emo || this.stage.film.emotion(this.actor, this._filmT()));
     p.mouth = { open: this._level, wide: 0.5 };
     p.blink = VT.blinkAt(performance.now() / 1000, 2);
+    var pr = this.eyeline ? this._partner() : null; if (pr) p.gaze = this._lookAt(pr.head, pl);  // the eyes meet your partner's, in the headset too
+    this.stage.film.livePos = {}; this.stage.film.livePos[this.actor] = a.root.localToWorld(new T.Vector3(fr.head.p[0], fr.head.p[1], fr.head.p[2])).divideScalar(this.stage.scene.scale.x || 1);
     var acted = this._readFace();
     if (acted) {
       p.face = VT.mixCamFace(p.face, VT.faceGain(acted, this._camLive() ? 1.25 : 1), 1);
@@ -748,6 +915,7 @@
     }
     p.time = performance.now() / 1000;
     a.setPose(p);
+    this._showMarks();
   };
   Perform.prototype._afterPose = function () {
     var st = this.stage, a = st.actors[this.actor];
@@ -755,6 +923,16 @@
       var r = a.root, h = a.height, f = r.rotation.y;
       var camDir = new T.Vector3(Math.sin(f) * 0.6, 0, Math.cos(f) * 0.6 + 0.8).normalize();
       st.cam.position.set(r.position.x, h * 0.78, r.position.z).addScaledVector(camDir, h * 1.7 + 1.4);
+      var pr = this.others ? this._partner() : null, gapP = pr ? Math.hypot(pr.head.x - r.position.x, pr.head.z - r.position.z) : 0;
+      if (pr && pr.played && gapP > 0.3 && gapP < 5.5) {  // your partner has a take: it plays beside you, both in the picture
+        var ln = new T.Vector3(pr.head.x - r.position.x, 0, pr.head.z - r.position.z).normalize(), pp = new T.Vector3(-ln.z, 0, ln.x); if (pp.z < 0) pp.negate();
+        var hh = Math.max(h, pr.a.height), half = Math.tan(19 * D2R) * Math.max(0.6, st.cam.aspect || 1.6), away = Math.max((gapP * 0.5 + 0.8) / half, hh * 1.9 + 1);
+        var md = new T.Vector3((r.position.x + pr.head.x) / 2, hh * 0.86, (r.position.z + pr.head.z) / 2);
+        st.cam.position.copy(md).addScaledVector(pp, away); st.cam.position.y = hh * 0.8; st.cam.lookAt(md); st.cam.fov = 38; st.cam.updateProjectionMatrix(); this._two = true;
+        if (this._pv) this._capturePreview();
+        return;
+      }
+      this._two = false;
       var side = new T.Vector3(camDir.z, 0, -camDir.x);  // keep the performer left of centre: the teleprompter sits on the right
       st.cam.lookAt(new T.Vector3(r.position.x, h * 0.62, r.position.z).addScaledVector(side, h * 0.6)); st.cam.fov = 38; st.cam.updateProjectionMatrix();
     }
@@ -814,7 +992,7 @@
     if (this.state === 'rec') { pv.ctx.fillStyle = '#ff3b4f'; pv.ctx.beginPath(); pv.ctx.arc(pv.w - 22, 22, 9, 0, Math.PI * 2); pv.ctx.fill(); }
     pv.frames++;
   };
-  Perform.prototype._placeHud = function () {
+  Perform.prototype._placeHud = function () {  // the furniture of the headset
     var st = this.stage, r = st.renderer, k = this._calib ? this._calib.k : 1;
     var hud = this.hud;
     hud.scale.setScalar(1 / k);  // undo the world scale: the HUD lives in real metres
@@ -885,6 +1063,14 @@
     // what the teleprompter shows right now: {head, line, who, mine, next, sub}
     var d = this.doc.d, self = this, name = function (id) { var a = self.doc.actor(id); return a ? a.name : ''; };
     var me = name(this.actor);
+    if (this._shotIn) return { head: 'HOLD YOUR POSE', line: String(Math.max(1, Math.ceil(this._shotIn))), big: true, sub: 'It is kept for every character' };
+    if (this.state === 'joining') return { head: 'JOINING', line: 'Easing the new part into your take...', sub: '' };
+    if (this.part && this.state !== 'review' && this.state !== 'countdown') {
+      var P = this.part, tt = this._filmT(), bt = this.stage.film.L.beatAt(tt), bd = bt && this.doc.beat(bt.id), secs = Math.round((P.b - P.a) * 10) / 10;
+      if (this.state === 'ready') return { head: secs + ' SECONDS AGAIN, AS ' + me, line: bd && bd.text || 'Act this part again.', who: '', mine: true, sub: 'Start with your head and hands on the gold marks' };
+      var inside = tt >= P.a && tt <= P.b;
+      return { head: tt < P.a ? 'GET INTO IT' : inside ? 'YOUR NEW PART' : 'AND EASE OUT', line: bd ? bd.text || '(action)' : '', mine: inside, sub: tt < P.a ? 'Move along with the old take' : 'The rest of the take stays', prog: VT.clamp((tt - P.a) / (P.b - P.a), 0, 1) };
+    }
     if (this.state === 'ready') {
       var first = this.range.map(function (id) { return self.doc.beat(id); }).filter(function (b) { return b && b.kind === 'line' && b.who === self.actor; })[0];
       return { head: 'YOU ARE ' + me, line: first ? first.text : 'No lines in this stretch: perform your reactions.', who: first ? 'YOUR FIRST LINE' : '', mine: true, sub: this.mode === 'flat' ? 'Press Action (Space) when ready' : 'Press A or point at Action!' };
@@ -896,7 +1082,8 @@
     var next = n ? (n.kind === 'action' ? 'ACTION: ' + n.text : name(n.who) + ': ' + n.text) : 'Last line';
     if (c.kind === 'action') return { head: 'ACTION BEAT', line: c.text || '(action)', who: '', next: next, mine: false, prog: (this._tau - c.start) / c.dur };
     if (c.mine) return { head: 'YOUR LINE' + (c.emo ? '  (' + c.emo + ')' : ''), who: me, line: c.text, mine: true, next: next, listening: !c.heard, prog: c.heard ? 1 : 0 };
-    return { head: name(c.who) + (c.emo ? '  (' + c.emo + ')' : ''), who: name(c.who), line: c.text, mine: false, next: next, prog: (this._tau - c.start) / c.dur };
+    var src = this.stage.film.source(c.who, this.stage.film.L.by[c.id]);
+    return { head: name(c.who) + (c.emo ? '  (' + c.emo + ')' : '') + (src && /^(vr|ar|desk|cam|voice)$/.test(src.take.source || '') ? '  your earlier take' : ''), who: name(c.who), line: c.text, mine: false, next: next, prog: (this._tau - c.start) / c.dur };
   };
   Perform.prototype._drawPrompter = function (c, W, H) {
     var v = this.view();
@@ -916,7 +1103,7 @@
     c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(W - 36, 120, 10, H - 260); c.fillStyle = '#9be564'; var lh = (H - 260) * (this._level || 0); c.fillRect(W - 36, 120 + (H - 260) - lh, 10, lh);
   };
   Perform.prototype._drawFlatPrompter = function (c, fr) {
-    var w = Math.min(fr.w * 0.44, 470), h = w / 2, x = fr.x + fr.w - w - 10, y = fr.y + 10;
+    var two = this._two && this.state !== 'review', w = two ? Math.min(fr.w * 0.36, 400) : Math.min(fr.w * 0.44, 470), h = w / 2, x = two ? fr.x + (fr.w - w) / 2 : fr.x + fr.w - w - 10, y = fr.y + 10;  // between the two heads
     if (!this._fp) { this._fp = document.createElement('canvas'); this._fp.width = 1024; this._fp.height = 512; }
     this._drawPrompter(this._fp.getContext('2d'), 1024, 512);
     c.save(); c.globalAlpha = 0.96; c.drawImage(this._fp, x, y, w, h); c.restore();
@@ -947,6 +1134,9 @@
       btn('Action!', 40, 400, 420, 120, function () { self.action(); }, true);
       btn(this.others ? 'Others: on' : 'Others: off', 480, 400, 260, 120, function () { self.others = !self.others; });
       btn('Leave VR', 760, 400, 220, 120, function () { self.exitVR(); });
+      if (this.part) btn('Whole lines instead', 40, 540, 420, 76, function () { self.setPart(null); });
+      else if (this.snap) btn('Save a pose', 40, 540, 420, 76, function () { self.savePose(); });
+      if (this.snap) btn(this.signs ? 'Hand signs: on' : 'Hand signs: off', 480, 540, 500, 76, function () { self.setSigns(!self.signs); });
     }
   };
   function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
@@ -970,7 +1160,8 @@
       beat: this._ri == null ? -1 : this._ri, beats: this.range.length, lines: this.myLines(), mic: !!this._stream, micError: this._micError || '',
       clips: this.pass ? this.pass.clips.length : 0, cam: this._cam ? this._cam.state : 'off', camMsg: this._cam ? this._cam.msg : '',
       camHands: this._cam ? this._cam.info().hands : 0, feel: this._puppet.feel || '', both: !!this._puppet.both, camFace: this.camFace !== false,
-      hasFace: !!(this.pass && this.pass.face) });
+      hasFace: !!(this.pass && this.pass.face), pose: this._pose ? this._pose.id : '', eyeline: this.eyeline, shot: this._shotIn ? Math.ceil(this._shotIn) : 0, flash: this.flash || '', signs: !!this.signs,
+      part: this.part ? { a: this.part.a, b: this.part.b, voice: this.part.voice, speaks: this.part.speaks, had: this.part.had } : null });
   };
   Perform.prototype.setNote = function (text) { this.note = text || ''; };
   Perform.prototype.replaceDoc = function (data) {
@@ -982,7 +1173,9 @@
     if (this._cam) { this._cam.close(); this._cam = null; }
     if (this._rec && this._rec.state !== 'inactive') { try { this._rec.stop(); } catch (e) {} }
     if (this._stream) this._stream.getTracks().forEach(function (t) { t.stop(); });
-    this.stopPreview();
+    this.stopPreview(); this._hush();
+    if (this._marks) { this._marks.dispose(); this._marks = null; }
+    if (this.bts) this.bts.close();
     window.removeEventListener('keydown', this._onKey); window.removeEventListener('keyup', this._onKey); window.removeEventListener('pointerup', this._onUp);
     if (this.stage) this.stage.destroy();
   };

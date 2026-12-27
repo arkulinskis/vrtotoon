@@ -82,7 +82,7 @@
             var t = ctx.currentTime - when;
             if (t >= total + 0.25) { setTimeout(function () { rec.stop(); }, 150); return; }
             var tt = Math.max(0, Math.min(total, t));
-            if (tt !== lastT) { stage.renderAt(t0 + tt, w, h, c2, { subs: o.subs, final: true }); lastT = tt; }
+            if (tt !== lastT) { if (o.compose) o.compose(c2, t0 + tt); else stage.renderAt(t0 + tt, w, h, c2, { subs: o.subs, final: true }); lastT = tt; }
             if (o.onProgress) o.onProgress(Math.max(0, Math.min(1, t / total)));
             if (document.hidden) setTimeout(step, 1000 / fps); else requestAnimationFrame(step);
           }

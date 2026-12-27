@@ -15,7 +15,7 @@
                  act: [{id, actor, beat, at, act}], look: [{id, actor, beat, at, target}]},
           shots: [{id, beat, at, type, a, b, move}], sfx: [{id, beat, at, sfx, vol}],
           sel: {"<beat>|<actor>": "<take uid>"}, custom: {<char uid>: def}}
-   take = {uid, actor, source: 'vr' | 'desk' | 'voice' | 'builtin', clips: [{beat, off, dur, line}], dur,
+   take = {uid, actor, source: 'vr' | 'desk' | 'cam' | 'voice' | 'phone' | 'builtin', clips: [{beat, off, dur, line}], dur,
            motion: {fps, n, k, f: Float32Array (k floats per frame: 31 now, 23 in takes made before fingers), m: 'mouth string'},
            audioUrl, buffer, faceUrl, face (the webcam face track from the face booth, vt-face.js)} */
 (function () {
@@ -238,7 +238,7 @@
     return m;
   };
   VT.packMotion = function (m) {
-    return { fps: m.fps, n: m.n, k: m.k || FRAME0, f: Array.prototype.map.call(m.f, function (v) { return Math.round(v * 1000) / 1000; }), m: m.m || '' };
+    return { fps: m.fps, n: m.n, k: m.k || FRAME0, f: Array.prototype.map.call(m.f, m.k === 8 ? function (v) { return Math.round(v * 1e4) / 1e4; } : function (v) { return Math.round(v * 1000) / 1000; }), m: m.m || '', cues: m.cues && m.cues.length ? m.cues : undefined };
   };
   var _qa = new T.Quaternion(), _qb = new T.Quaternion();
   VT.sampleMotion = function (m, t) {
@@ -340,7 +340,7 @@
     d.cast.forEach(function (c) { self.moves[c.id] = []; self.emos[c.id] = []; self.acts[c.id] = []; self.looks[c.id] = []; });
     d.keys.move.forEach(function (k) { var t = abs(k); if (t != null && self.moves[k.actor]) self.moves[k.actor].push(Object.assign({ t: t }, k)); });
     d.keys.emo.forEach(function (k) { var t = abs(k); if (t != null && self.emos[k.actor]) self.emos[k.actor].push({ t: t, emo: k.emo }); });
-    d.keys.act.forEach(function (k) { var t = abs(k); if (t != null && self.acts[k.actor]) self.acts[k.actor].push({ t: t, act: k.act, len: (VT.GEST[k.act] || { len: 1.5 }).len }); });
+    d.keys.act.forEach(function (k) { var t = abs(k); if (t == null || !self.acts[k.actor]) return; var pose = /^pose:/.test(k.act || '') && VT.poseDef ? VT.poseDef(k.act, d) : null; self.acts[k.actor].push({ t: t, act: k.act, pose: pose, len: pose ? clamp(+k.len || 1.6, 0.7, 12) : (VT.GEST[k.act] || { len: 1.5 }).len }); });
     d.keys.look.forEach(function (k) { var t = abs(k); if (t != null && self.looks[k.actor]) self.looks[k.actor].push({ t: t, target: k.target }); });
     L.beats.forEach(function (b) { if (b.kind === 'line' && b.emo && self.emos[b.who]) self.emos[b.who].push({ t: b.start - 0.15, emo: b.emo, line: true }); });
     var byT = function (a, b) { return a.t - b.t; };
@@ -432,7 +432,7 @@
   };
   Film.prototype.gesture = function (aid, t) {
     var list = this.acts[aid] || [];
-    for (var i = list.length - 1; i >= 0; i--) { var a = list[i]; if (a.t <= t && t < a.t + a.len) return { id: a.act, u: (t - a.t) / a.len }; }
+    for (var i = list.length - 1; i >= 0; i--) { var a = list[i]; if (a.t <= t && t < a.t + a.len) return { id: a.act, u: (t - a.t) / a.len, pose: a.pose, at: t - a.t, len: a.len }; }
     return null;
   };
   Film.prototype.lookTarget = function (aid, t) {
@@ -458,8 +458,14 @@
   Film.prototype.mouth = function (aid, t, b) {
     if (!b || b.kind !== 'line' || b.who !== aid || t < b.start || t > b.end + 0.1) return { open: 0, wide: 0.5, talking: false };
     var s = this.source(aid, b);
-    var cf = s && s.take.face && s.take.face.mouth ? this.camFace(aid, t, b) : null;
+    var byHand = s && this.doc.d.mouth && this.doc.d.mouth[s.uid];  // corrected in the cutting room: that wins
+    var cf = !byHand && s && s.take.face && s.take.face.mouth ? this.camFace(aid, t, b) : null;
     if (cf) return { open: cf.open, wide: cf.wide, talking: true };  // "mouth follows the camera"
+    var cues = s && VT.cuesOf ? VT.cuesOf(this.doc, s.take) : null;
+    if (cues) {  // mouth shapes from the voice and its words (vt-mouth.js)
+      var lt = s.clip.off + (t - b.start), lv = s.take.motion && s.take.motion.m ? VT.mouthAt(s.take.motion.m, s.take.motion.fps, lt) : null, q = VT.cueAt(cues, lt, lv ? lv.open : null);
+      if (q) return { open: q.open, wide: q.wide, talking: true };
+    }
     if (s && s.take.motion && s.take.motion.m) {
       var m = VT.mouthAt(s.take.motion.m, s.take.motion.fps, s.clip.off + (t - b.start));
       if (m) return { open: m.open, wide: m.wide, talking: true };
@@ -478,15 +484,16 @@
   };
   function blendPose(A, B, w) {
     if (!A) return B; if (!B) return A;
-    function bp(a, b) { if (!a || !a.p) return b; if (!b || !b.p) return a; var q = null; if (a.q && b.q) { _qa.set(a.q[0], a.q[1], a.q[2], a.q[3]); _qb.set(b.q[0], b.q[1], b.q[2], b.q[3]); _qa.slerp(_qb, w); q = [_qa.x, _qa.y, _qa.z, _qa.w]; } else q = w < 0.5 ? a.q : b.q; var ca = a.c || VT.handCurls(a.g), cb = b.c || VT.handCurls(b.g); return { p: [lerp(a.p[0], b.p[0], w), lerp(a.p[1], b.p[1], w), lerp(a.p[2], b.p[2], w)], q: q, g: w < 0.5 ? a.g : b.g, c: [0, 1, 2, 3].map(function (i) { return lerp(ca[i], cb[i], w); }) }; }
+    function bp(a, b) { if (!a || !a.p) return b; if (!b || !b.p) return a; var q = null, qa = a.q ? (a.qw == null ? 1 : a.qw) : 0, qb = b.q ? (b.qw == null ? 1 : b.qw) : 0; if (a.q && b.q) { _qa.set(a.q[0], a.q[1], a.q[2], a.q[3]); _qb.set(b.q[0], b.q[1], b.q[2], b.q[3]); _qa.slerp(_qb, w); q = [_qa.x, _qa.y, _qa.z, _qa.w]; } else q = a.q || b.q || null; var qw = lerp(qa, qb, w), ca = a.c || VT.handCurls(a.g), cb = b.c || VT.handCurls(b.g); return { p: [lerp(a.p[0], b.p[0], w), lerp(a.p[1], b.p[1], w), lerp(a.p[2], b.p[2], w)], q: q, qw: qw >= 0.999 ? undefined : qw, g: w < 0.5 ? a.g : b.g, c: [0, 1, 2, 3].map(function (i) { return lerp(ca[i], cb[i], w); }) }; }
     return { head: bp(A.head, B.head), l: bp(A.l, B.l), r: bp(A.r, B.r) };
   }
   VT.blendPose = blendPose;
   // the upper-body performance: a take clip, or procedural acting, with cross-fades between sources
-  Film.prototype.perform = function (actor, aid, t, ctx) {
+  // raw = the recording exactly as it was acted (no steadying): for joining takes, and for the cutting room's comparison
+  Film.prototype.perform = function (actor, aid, t, ctx, raw) {
     var L = this.L, b = L.beatAt(t), self = this;
     function from(src, bb) {
-      if (src && src.take.motion && src.take.motion.n) return VT.sampleMotion(src.take.motion, src.clip.off + (t - bb.start));
+      if (src && src.take.motion && src.take.motion.n) return VT.sampleMotion(raw || self.rawView || !VT.motionOf ? src.take.motion : VT.motionOf(src.take, VT.cleanOf(self.doc, src.uid)), src.clip.off + (t - bb.start));
       return VT.proceduralPose(actor, ctx);
     }
     if (!b) return VT.proceduralPose(actor, ctx);
@@ -496,6 +503,10 @@
       var pb = L.beats[b.i - 1], ps = this.source(aid, pb);
       var same = ps && s && ps.uid === s.uid && Math.abs(ps.clip.off + (b.start - pb.start) - s.clip.off) < 0.08;
       if (!same && (ps || s)) cur = blendPose(from(ps, pb), cur, ease(since / 0.3));
+    }
+    if (this.holdX > 0) {  // the stage waits for a performer who takes their time: whoever listens keeps breathing instead of freezing
+      var A = VT.proceduralPose(actor, { t: t, seed: ctx.seed }), B = VT.proceduralPose(actor, { t: t + this.holdX, seed: ctx.seed });
+      cur = { head: { p: cur.head.p.map(function (v, i) { return v + B.head.p[i] - A.head.p[i]; }), q: cur.head.q }, l: cur.l && Object.assign({}, cur.l, { p: cur.l.p.map(function (v, i) { return v + B.l.p[i] - A.l.p[i]; }) }), r: cur.r && Object.assign({}, cur.r, { p: cur.r.p.map(function (v, i) { return v + B.r.p[i] - A.r.p[i]; }) }) };
     }
     return cur;
   };
@@ -514,8 +525,9 @@
     }
     var lt = this.lookTarget(aid, t), lookLocal = null;
     if (lt && this.paths[lt]) {
-      var o = this.place(lt, t, true), oa = opts.actors && opts.actors[lt];
-      var hy = oa ? oa.headRest.y : 1.2, dx = o.x - pl.x, dz = o.z - pl.z, c = Math.cos(-pl.f), s = Math.sin(-pl.f);
+      var o = this.place(lt, t, true), oa = opts.actors && opts.actors[lt], lp = this.livePos && this.livePos[lt];
+      if (lp) o = lp;  // somebody is performing this role right now: look at where they really are
+      var hy = lp ? lp.y : oa ? oa.headRest.y : 1.2, dx = o.x - pl.x, dz = o.z - pl.z, c = Math.cos(-pl.f), s = Math.sin(-pl.f);
       lookLocal = [dx * c + dz * s, hy, -dx * s + dz * c];
     } else if (lt === 'cam' && opts.cam) {
       var cdx = opts.cam.x - pl.x, cdz = opts.cam.z - pl.z, cc = Math.cos(-pl.f), cs = Math.sin(-pl.f);
@@ -525,7 +537,8 @@
     var ctx = { t: t, seed: seed, talk: m.open, speaking: m.talking, gesture: this.gesture(aid, t), look: lookLocal };
     var p = this.perform(actor, aid, t, ctx);
     var g = ctx.gesture;
-    if (g && this.source(aid, b)) {  // a gesture key on top of a recorded take: blend towards the procedural gesture
+    if (g && g.pose) p = VT.applyPose(actor, p, g.pose, VT.poseWeight(g.at, g.len));  // a pose placed on the timeline
+    else if (g && this.source(aid, b)) {  // a gesture key on top of a recorded take: blend towards the procedural gesture
       var pg = VT.proceduralPose(actor, ctx), w = ease(Math.min(g.u / 0.15, (1 - g.u) / 0.2));
       p = blendPose(p, pg, w * 0.85);
     }
@@ -540,9 +553,27 @@
 
   /* ------------------------------------------------------------------ the camera */
   // returns {pos: V3, look: V3, fov, roll} for time t (shots, or a gentle wide when there are none)
-  Film.prototype.camera = function (t, actors, aspect) {
+  /* a camera move filmed with a phone (vt-phone.js): a take of the actor 'cam', chosen per beat like any other take.
+     Its frames are 8 numbers: place, turn, lens. raw = without the steadying */
+  Film.prototype.phoneCam = function (t, raw) {
+    var b = this.L.beatAt(t), s = b && this.source('cam', b);
+    if (!s || !s.take.motion || s.take.motion.k !== VT.CAM_K || !s.take.motion.n) return null;
+    var m = raw || this.rawView ? s.take.motion : VT.motionOf(s.take, VT.cleanOf(this.doc, s.uid));
+    var x = clamp((s.clip.off + (t - b.start)) * m.fps, 0, m.n - 1), i = Math.floor(x), j = Math.min(m.n - 1, i + 1), u = x - i, A = i * 8, B = j * 8, f = m.f;
+    _qa.set(f[A + 3], f[A + 4], f[A + 5], f[A + 6]).normalize(); _qb.set(f[B + 3], f[B + 4], f[B + 5], f[B + 6]).normalize(); _qa.slerp(_qb, u);
+    return VT.camFrom([lerp(f[A], f[B], u), lerp(f[A + 1], f[B + 1], u), lerp(f[A + 2], f[B + 2], u)], _qa, lerp(f[A + 7], f[B + 7], u));
+  };
+  // a place, a turn and a lens as {pos, look, fov, roll}
+  VT.camFrom = function (p, q, fov) {
+    var pos = new T.Vector3(p[0], p[1], p[2]), look = new T.Vector3(0, 0, -3).applyQuaternion(q).add(pos), m = new T.Matrix4().lookAt(pos, look, new T.Vector3(0, 1, 0));
+    var rel = new T.Quaternion().setFromRotationMatrix(m).invert().multiply(q);
+    return { pos: pos, look: look, fov: clamp(fov, 8, 100), roll: 2 * Math.atan2(rel.z, rel.w), type: 'phone' };
+  };
+  Film.prototype.camera = function (t, actors, aspect, noPhone) {
     var d = this.doc.d, shots = this.shots, shot = null;
     for (var i = 0; i < shots.length; i++) { if (shots[i].t <= t + 1e-6) shot = shots[i]; else break; }
+    var ph = noPhone ? null : this.phoneCam(t);
+    if (ph) { ph.shot = shot; return ph; }
     var self = this;
     function headOf(aid) {
       var pl = self.place(aid, t, true), a = actors && actors[aid];
